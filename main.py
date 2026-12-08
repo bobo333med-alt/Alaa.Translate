@@ -33,7 +33,7 @@ async def chat_endpoint(request: ChatRequest):
     try:
         # تم تحديث النموذج إلى النسخة الجديدة
         completion = client.chat.completions.create(
-            model="llama-3.1-8b-instant",
+            model="llama3-8b-8192",
             messages=request.messages,
             temperature=0.7,
             max_tokens=1024,
@@ -68,7 +68,7 @@ async def transcribe_endpoint(
         
         # ترجمة النص المستخرج
         translation_completion = client.chat.completions.create(
-          model="llama-3.1-8b-instant",
+          model="llama3-8b-8192",
             messages=[
                 {"role": "system", "content": f"Translate the following text to {target_lang}. Output ONLY the translation."},
                 {"role": "user", "content": original_text}
