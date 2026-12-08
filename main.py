@@ -6,12 +6,13 @@ import os
 import uvicorn
 from groq import Groq
 
-app = FastAPI()
+# التعديل هنا: إضافة redirect_slashes=False
+app = FastAPI(redirect_slashes=False)
 
 # 1. إعدادات CORS (هذا هو الحل لخطأ Failed to fetch)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # يسمح لأي موقع بالاتصال
+    allow_origins=["*"], 
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -31,7 +32,6 @@ class ChatRequest(BaseModel):
 @app.post("/chat")
 async def chat_endpoint(request: ChatRequest):
     try:
-        # استخدام نموذج Llama 3 السريع من Groq
         completion = client.chat.completions.create(
             model="llama3-8b-8192",
             messages=request.messages,
@@ -43,7 +43,7 @@ async def chat_endpoint(request: ChatRequest):
     except Exception as e:
         return {"reply": f"Error from Groq: {str(e)}"}
 
-# 4. مسار تحويل الصوت إلى نص (اختياري، يعتمد على Groq Whisper)
+# 4. مسار تحويل الصوت إلى نص
 @app.post("/transcribe")
 async def transcribe_endpoint(
     file: UploadFile = File(...),
@@ -52,12 +52,10 @@ async def transcribe_endpoint(
     duration_ms: str = Form("0")
 ):
     try:
-        # حفظ الملف مؤقتاً
         file_location = f"temp_{file.filename}"
         with open(file_location, "wb") as buffer:
             buffer.write(await file.read())
         
-        # استخدام Whisper من Groq
         with open(file_location, "rb") as audio_file:
             transcription = client.audio.transcriptions.create(
                 file=(file_location, audio_file.read()),
@@ -65,12 +63,10 @@ async def transcribe_endpoint(
                 response_format="verbose_json",
             )
         
-        os.remove(file_location) # حذف الملف المؤقت
+        os.remove(file_location)
         
-        # إرجاع النص الأصلي (يمكنك إضافة الترجمة هنا لاحقاً)
         original_text = transcription.text
         
-        # ترجمة النص باستخدام Groq
         translation_completion = client.chat.completions.create(
             model="llama3-8b-8192",
             messages=[
