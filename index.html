@@ -7,68 +7,68 @@
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
 <style>
-:root { --bg: #0b141a; --panel: #202c33; --accent: #00a884; --text: #e9edef; --msg-sent: #005c4b; --msg-recv: #202c33; }
+:root { --bg: #0b141a; --panel: #202c33; --accent: #00a884; --text: #e9edef; --msg-sent: #005c4b; --msg-recv: #202c33; --danger: #ef4444; }
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
 body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 
-/* Auth Screen */
+/* Auth */
 #authOverlay { position: fixed; inset: 0; background: var(--bg); display: flex; justify-content: center; align-items: center; z-index: 9999; }
 .auth-box { background: var(--panel); padding: 30px; border-radius: 15px; width: 90%; max-width: 350px; text-align: center; }
 .auth-input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #333; background: #111b21; color: white; outline: none; }
 .auth-btn { width: 100%; padding: 12px; margin-top: 10px; border-radius: 8px; border: none; background: var(--accent); color: white; font-weight: bold; cursor: pointer; }
 
-/* Landing Screen */
+/* Landing */
 #landingOverlay { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: center; align-items: center; gap: 15px; z-index: 100; background: var(--bg); }
 .mode-btn { padding: 15px; width: 80%; max-width: 300px; border-radius: 10px; border: none; background: var(--panel); color: white; font-size: 16px; font-weight: bold; cursor: pointer; }
 
 /* Face-to-Face */
 #faceToFaceUI { display: none; flex-direction: column; height: 100%; }
 .top-bar { display: flex; justify-content: space-between; padding: 10px; background: var(--panel); align-items: center; }
-select { background: #111b21; color: white; border: 1px solid #333; padding: 5px; border-radius: 5px; }
-.mic-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--accent); font-size: 18px; cursor: pointer; }
-.recording { background: #ef4444 !important; animation: pulse 1s infinite; }
+select { background: #111b21; color: white; border: 1px solid #333; padding: 5px; border-radius: 5px; outline: none; }
+.mic-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--accent); font-size: 18px; cursor: pointer; color: white; }
+.recording { background: var(--danger) !important; animation: pulse 1s infinite; }
 @keyframes pulse { 50% { transform: scale(1.1); } }
 #f2fChatArea { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; background: #0d1b3e; }
-.input-area { display: flex; gap: 5px; padding: 10px; background: var(--panel); }
+.input-area { display: flex; gap: 5px; padding: 10px; background: var(--panel); align-items: center; }
 .input-area input { flex: 1; padding: 12px; border-radius: 20px; border: none; background: #111b21; color: white; outline: none; }
-.icon-btn { width: 45px; height: 45px; border-radius: 50%; border: none; background: #2a3942; color: #8696a0; font-size: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+.icon-btn { width: 45px; height: 45px; border-radius: 50%; border: none; background: #2a3942; color: #8696a0; font-size: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center; flex-shrink: 0; }
+.icon-btn.primary { background: var(--accent); color: white; }
 
-/* Messenger (WhatsApp Style) */
+/* Messenger */
 #messengerUI { display: none; flex-direction: column; height: 100%; background: var(--bg); }
 .header { background: var(--panel); padding: 15px; display: flex; justify-content: space-between; align-items: center; }
 .friend-code-box { padding: 10px; background: #111b21; text-align: center; font-size: 13px; color: #8696a0; }
 .friend-list { flex: 1; overflow-y: auto; }
 .friend-item { display: flex; align-items: center; padding: 12px 15px; cursor: pointer; border-bottom: 1px solid var(--panel); }
-.friend-avatar { width: 45px; height: 45px; border-radius: 50%; background: var(--accent); display: flex; justify-content: center; align-items: center; font-size: 18px; margin-left: 10px; color: white; }
+.friend-item:hover { background: var(--panel); }
+.friend-avatar { width: 45px; height: 45px; border-radius: 50%; background: var(--accent); display: flex; justify-content: center; align-items: center; font-size: 18px; margin-left: 10px; color: white; font-weight: bold; }
 
 /* Chat Screen */
 #chatUI { display: none; flex-direction: column; height: 100%; position: absolute; inset: 0; background: var(--bg); z-index: 200; }
 .chat-header { background: var(--panel); padding: 10px; display: flex; align-items: center; gap: 10px; }
 .chat-area { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
-.msg { max-width: 80%; padding: 10px 15px; border-radius: 8px; font-size: 14px; word-wrap: break-word; }
+.msg { max-width: 85%; padding: 10px 15px; border-radius: 8px; font-size: 14px; word-wrap: break-word; }
 .msg.sent { align-self: flex-end; background: var(--msg-sent); border-top-right-radius: 0; }
 .msg.recv { align-self: flex-start; background: var(--msg-recv); border-top-left-radius: 0; }
 .msg img { max-width: 100%; border-radius: 5px; margin-top: 5px; }
-.msg .trans { font-size: 12px; color: #00a884; margin-top: 5px; font-style: italic; }
+.msg .trans { font-size: 12px; color: var(--accent); margin-top: 5px; font-style: italic; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 5px; }
 
 /* Call Overlay */
 #callOverlay { display: none; position: fixed; inset: 0; background: #000; z-index: 9999; flex-direction: column; justify-content: center; align-items: center; }
 #remoteVideo { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
 #localVideo { width: 100px; height: 150px; object-fit: cover; position: absolute; bottom: 20px; right: 20px; border-radius: 10px; border: 2px solid white; z-index: 2; }
 .call-controls { position: absolute; bottom: 30px; display: flex; gap: 20px; z-index: 3; }
-.call-btn { width: 60px; height: 60px; border-radius: 50%; border: none; font-size: 24px; cursor: pointer; display: flex; justify-content: center; align-items: center; }
-.end-call { background: #ef4444; color: white; }
-.accept-call { background: #10b981; color: white; }
+.call-btn { width: 60px; height: 60px; border-radius: 50%; border: none; font-size: 24px; cursor: pointer; display: flex; justify-content: center; align-items: center; color: white; }
+.end-call { background: var(--danger); }
+.accept-call { background: var(--accent); }
 </style>
 </head>
-<body>
   <!-- Auth -->
 <div id="authOverlay">
   <div class="auth-box">
     <h2 style="color:var(--accent); margin-bottom: 15px;">Chat-Core</h2>
-    <div id="authError" style="color:#ef4444; font-size:12px; margin-bottom:10px;"></div>
+    <div id="authError" style="color:var(--danger); font-size:12px; margin-bottom:10px; min-height:18px;"></div>
     <input type="email" id="email" class="auth-input" placeholder="البريد الإلكتروني">
     <input type="password" id="password" class="auth-input" placeholder="كلمة المرور">
     <button id="loginBtn" class="auth-btn">دخول</button>
@@ -81,7 +81,7 @@ select { background: #111b21; color: white; border: 1px solid #333; padding: 5px
   <h1 style="color:var(--accent); margin-bottom: 20px;">Chat-Core</h1>
   <button class="mode-btn" id="btnLocal">🌐 محادثة مباشرة (Face-to-Face)</button>
   <button class="mode-btn" id="btnRemote">💬 المسنجر (Messenger)</button>
-  <button class="mode-btn" id="logoutBtn" style="background:transparent; border:1px solid #ef4444; color:#ef4444;">تسجيل الخروج</button>
+  <button class="mode-btn" id="logoutBtn" style="background:transparent; border:1px solid var(--danger); color:var(--danger);">تسجيل الخروج</button>
 </div>
 
 <!-- Face to Face -->
@@ -91,7 +91,7 @@ select { background: #111b21; color: white; border: 1px solid #333; padding: 5px
       <select id="langA"></select>
       <button id="micA" class="mic-btn">🎤</button>
     </div>
-    <button id="backFromF2F" style="background:#ef4444; color:white; border:none; padding:8px 15px; border-radius:8px;">رجوع</button>
+    <button id="backFromF2F" style="background:var(--danger); color:white; border:none; padding:8px 15px; border-radius:8px; cursor:pointer;">رجوع</button>
     <div style="display:flex; gap:5px; align-items:center;">
       <button id="micB" class="mic-btn" style="background:#6366f1;">🎤</button>
       <select id="langB"></select>
@@ -99,10 +99,10 @@ select { background: #111b21; color: white; border: 1px solid #333; padding: 5px
   </div>
   <div id="f2fChatArea"></div>
   <div class="input-area">
-    <button class="icon-btn" id="avatarBtn">📸</button>
-    <button class="icon-btn" id="f2fFileBtn">📎</button>
-    <input type="text" id="f2fTextInput" placeholder="اكتب هنا (أو اضغط لإيقاف الصوت)...">
-    <button class="icon-btn" id="f2fSendBtn" style="background:var(--accent); color:white;">➤</button>
+    <button class="icon-btn" id="avatarBtn" title="Avatar">📸</button>
+    <button class="icon-btn" id="f2fFileBtn" title="ملف">📎</button>
+    <input type="text" id="f2fTextInput" placeholder="اضغط هنا للكتابة (أو لإيقاف/إعادة الصوت)...">
+    <button class="icon-btn primary" id="f2fSendBtn">➤</button>
   </div>
 </div>
 
@@ -110,18 +110,16 @@ select { background: #111b21; color: white; border: 1px solid #333; padding: 5px
 <div id="messengerUI">
   <div class="header">
     <h2 style="color:var(--accent);">Messenger</h2>
-    <button id="backFromMessenger" style="background:transparent; border:1px solid #ef4444; color:#ef4444; padding:5px 10px; border-radius:5px;">رجوع</button>
+    <button id="backFromMessenger" style="background:transparent; border:1px solid var(--danger); color:var(--danger); padding:5px 10px; border-radius:5px; cursor:pointer;">رجوع</button>
   </div>
   <div class="friend-code-box">
     كود الصداقة الخاص بك: <strong id="myFriendCode" style="color:var(--accent); font-size:16px;"></strong>
   </div>
   <div style="padding:10px; background:var(--panel); display:flex; gap:5px;">
-    <input type="text" id="addFriendInput" placeholder="أدخل كود الصديق..." style="flex:1; padding:10px; border-radius:5px; border:none; background:#111b21; color:white;">
+    <input type="text" id="addFriendInput" placeholder="أدخل كود الصديق..." style="flex:1; padding:10px; border-radius:5px; border:none; background:#111b21; color:white; outline:none;">
     <button id="addFriendBtn" style="background:var(--accent); border:none; color:white; padding:10px 15px; border-radius:5px; cursor:pointer;">إضافة</button>
   </div>
-  <div class="friend-list" id="friendsList">
-    <!-- الأصدقاء سيظهرون هنا -->
-  </div>
+  <div class="friend-list" id="friendsList"></div>
 </div>
 
 <!-- Chat Screen -->
@@ -133,31 +131,24 @@ select { background: #111b21; color: white; border: 1px solid #333; padding: 5px
       <strong id="chatName" style="display:block;">صديق</strong>
       <span style="font-size:12px; color:var(--accent);">متصل</span>
     </div>
-    <button id="callVoiceBtn" class="icon-btn" style="background:#10b981; color:white;">📞</button>
-    <button id="callVideoBtn" class="icon-btn" style="background:#3b82f6; color:white;">📹</button>
+    <button id="callVoiceBtn" class="icon-btn" style="background:#10b981;">📞</button>
+    <button id="callVideoBtn" class="icon-btn" style="background:#3b82f6;">📹</button>
   </div>
   <div style="padding: 5px 10px; background: #111b21; display:flex; justify-content:space-between; align-items:center;">
-    <button id="transToggleBtn" style="background:var(--accent); color:white; border:none; padding:5px 10px; border-radius:5px; font-size:12px;">ترجمة: ON 🌐</button>
+    <button id="transToggleBtn" style="background:var(--accent); color:white; border:none; padding:5px 10px; border-radius:5px; font-size:12px; cursor:pointer;">ترجمة: ON 🌐</button>
     <select id="targetLangChat">
-      <option value="ar">العربية</option>
-      <option value="en">English</option>
-      <option value="fr">Français</option>
-      <option value="de">Deutsch</option>
-      <option value="es">Español</option>
-      <option value="it">Italiano</option>
-      <option value="tr">Türkçe</option>
-      <option value="ru">Русский</option>
-      <option value="zh">中文</option>
-      <option value="ja">日本語</option>
-      <option value="ko">한국어</option>
+      <option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option>
+      <option value="de">Deutsch</option><option value="es">Español</option><option value="it">Italiano</option>
+      <option value="tr">Türkçe</option><option value="ru">Русский</option><option value="zh">中文</option>
+      <option value="ja">日本語</option><option value="ko">한국어</option>
     </select>
   </div>
   <div class="chat-area" id="chatMessagesArea"></div>
   <div class="input-area">
     <button class="icon-btn" id="chatFileBtn">📎</button>
     <input type="text" id="chatInput" placeholder="اكتب رسالة...">
-    <button class="icon-btn" id="chatSendBtn" style="background:var(--accent); color:white;">➤</button>
-    <button class="icon-btn" id="chatMicBtn" style="background:#ef4444; color:white;">🎤</button>
+    <button class="icon-btn primary" id="chatSendBtn">➤</button>
+    <button class="icon-btn" id="chatMicBtn" style="background:var(--danger);">🎤</button>
   </div>
 </div>
 
@@ -165,7 +156,7 @@ select { background: #111b21; color: white; border: 1px solid #333; padding: 5px
 <div id="callOverlay">
   <video id="remoteVideo" autoplay playsinline></video>
   <video id="localVideo" autoplay playsinline muted></video>
-  <div class="call-controls" id="callControls">
+  <div class="call-controls" id="callControls" style="display:none;">
     <button class="call-btn end-call" id="endCallBtn">✕</button>
   </div>
   <div class="call-controls" id="incomingCallControls" style="display:none;">
@@ -175,11 +166,10 @@ select { background: #111b21; color: white; border: 1px solid #333; padding: 5px
 </div>
 
 <input type="file" id="fileInput" style="display:none;" accept="image/*,video/*,audio/*">
-<audio id="hiddenAudio" autoplay muted style="display:none;"></audio>
-<script>
+  <script>
 'use strict';
 
-// 1. إعدادات Firebase
+// 1. Firebase Config
 const firebaseConfig = {
   apiKey: "AIzaSyDV0yG8reBtYwS6FLFeBT6eLBRtjv4B_tc",
   authDomain: "alaa-translate.firebaseapp.com",
@@ -191,14 +181,13 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
-const storage = firebase.storage();
 
-// 2. إعدادات الخادم (Render + Groq)
+// 2. API Endpoints
 const BASE_URL = "https://alaa-translate.onrender.com";
 const CHAT_API = `${BASE_URL}/chat`;
 const TRANSCRIBE_API = `${BASE_URL}/transcribe`;
 
-// 3. اللغات المطلوبة (11 لغة)
+// 3. Languages
 const LANGS = [
   { c: 'ar', n: 'العربية' }, { c: 'en', n: 'English' }, { c: 'fr', n: 'Français' },
   { c: 'it', n: 'Italiano' }, { c: 'de', n: 'Deutsch' }, { c: 'es', n: 'Español' },
@@ -212,14 +201,15 @@ LANGS.forEach(l => {
 });
 langA.value = 'ar'; langB.value = 'en';
 
-// 4. الحالة العامة
+// 4. Global State
 let currentUser = null, currentFriend = null;
 let autoTranslate = true, isRecordingF2F = false, isRecordingChat = false;
 let mediaRecorder = null, audioChunks = [];
 let pc = null, localStream = null, currentCallId = null;
 let f2fLastMsg = "", f2fLastLang = "en";
+let unsubMessages = null, unsubCalls = null;
 
-// 5. المصادقة
+// 5. Auth & Navigation
 document.getElementById('loginBtn').onclick = () => auth.signInWithEmailAndPassword(document.getElementById('email').value, document.getElementById('password').value).catch(e => document.getElementById('authError').textContent = e.message);
 document.getElementById('registerBtn').onclick = () => auth.createUserWithEmailAndPassword(document.getElementById('email').value, document.getElementById('password').value).catch(e => document.getElementById('authError').textContent = e.message);
 document.getElementById('logoutBtn').onclick = () => auth.signOut();
@@ -228,17 +218,16 @@ auth.onAuthStateChanged(user => {
   currentUser = user;
   document.getElementById('authOverlay').style.display = user ? 'none' : 'flex';
   document.getElementById('landingOverlay').style.display = user ? 'flex' : 'none';
-  if (user) { generateFriendCode(); initFriendsList(); }
+  if (user) { generateFriendCode(); loadFriends(); listenForIncomingCalls(); }
 });
 
-// 6. التنقل
 const landing = document.getElementById('landingOverlay');
 document.getElementById('btnLocal').onclick = () => { landing.style.display='none'; document.getElementById('faceToFaceUI').style.display='flex'; };
 document.getElementById('backFromF2F').onclick = () => { document.getElementById('faceToFaceUI').style.display='none'; landing.style.display='flex'; };
 document.getElementById('btnRemote').onclick = () => { landing.style.display='none'; document.getElementById('messengerUI').style.display='flex'; };
 document.getElementById('backFromMessenger').onclick = () => { document.getElementById('messengerUI').style.display='none'; landing.style.display='flex'; };
 
-// 7. النطق (TTS)
+// 6. TTS Engine
 function speak(text, lang) {
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
@@ -246,7 +235,7 @@ function speak(text, lang) {
   window.speechSynthesis.speak(u);
 }
 
-// 8. Face-to-Face Logic
+// 7. FACE-TO-FACE
 const f2fInput = document.getElementById('f2fTextInput');
 f2fInput.addEventListener('click', () => {
   if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();
@@ -271,84 +260,51 @@ document.getElementById('f2fSendBtn').onclick = async () => {
   try {
     const res = await fetch(CHAT_API, {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ messages: [{role: 'user', content: `Translate to ${langB.value}, output only translation: ${text}`}], is_translation: true })
+      body: JSON.stringify({ messages: [{role: 'user', content: `Translate to ${langB.value}, output ONLY translation: ${text}`}], is_translation: true })
     });
     const data = await res.json();
     addF2FMsg(data.reply, 'recv', langB.value);
     speak(data.reply, langB.value);
-  } catch (e) { addF2FMsg("خطأ في الاتصال", 'recv', 'en'); }
+  } catch (e) { addF2FMsg("خطأ في الاتصال بالخادم", 'recv', 'en'); }
 };
 
 async function toggleMicF2F(speaker) {
   const btn = document.getElementById(speaker === 'A' ? 'micA' : 'micB');
-  
-  // إذا كان يسجل، أوقف التسجيل
-  if (isRecordingF2F) { 
-      mediaRecorder.stop(); 
-      isRecordingF2F = false; 
-      btn.classList.remove('recording'); 
-      return; 
-  }
-
+  if (isRecordingF2F) { mediaRecorder.stop(); isRecordingF2F = false; btn.classList.remove('recording'); return; }
   try {
-    // طلب المايك
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    
-    // اكتشاف الصيغة المدعومة (للآيفون والأندرويد)
-    let options = {};
-    if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-        options = { mimeType: 'audio/webm;codecs=opus' };
-    } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
-        options = { mimeType: 'audio/mp4' }; // للآيفون
-    }
-
+    let options = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? { mimeType: 'audio/webm;codecs=opus' } : (MediaRecorder.isTypeSupported('audio/mp4') ? { mimeType: 'audio/mp4' } : {});
     mediaRecorder = new MediaRecorder(stream, options);
     audioChunks = [];
     mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
-    
     mediaRecorder.onstop = async () => {
-      // تحديد الامتداد بناءً على الصيغة
       const ext = options.mimeType && options.mimeType.includes('mp4') ? 'audio.mp4' : 'audio.webm';
       const blob = new Blob(audioChunks, {type: options.mimeType || 'audio/webm'});
-      
       const fd = new FormData();
       fd.append('file', blob, ext);
       fd.append('target_lang', speaker === 'A' ? langB.value : langA.value);
       fd.append('language', speaker === 'A' ? langA.value : langB.value);
-      
       addF2FMsg("جاري معالجة الصوت...", 'recv', 'en');
-      
       try {
         const res = await fetch(TRANSCRIBE_API, {method: 'POST', body: fd});
         const data = await res.json();
         document.getElementById('f2fChatArea').lastChild.remove();
-        
         if (data.original) {
           addF2FMsg(data.original, speaker === 'A' ? 'sent' : 'recv', speaker === 'A' ? langA.value : langB.value);
           if (data.translated) {
             addF2FMsg(data.translated, speaker === 'A' ? 'recv' : 'sent', speaker === 'A' ? langB.value : langA.value);
             speak(data.translated, speaker === 'A' ? langB.value : langA.value);
           }
-        } else if (data.translated && data.translated.includes("Error")) {
-          addF2FMsg("الخادم واجه خطأ في الترجمة", 'recv', 'en');
-        }
-      } catch (e) { 
-          document.getElementById('f2fChatArea').lastChild.textContent = "فشل الاتصال بالخادم"; 
-      }
+        } else { addF2FMsg("لم يتم التعرف على الكلام", 'recv', 'en'); }
+      } catch (e) { document.getElementById('f2fChatArea').lastChild.textContent = "فشل الاتصال"; }
     };
-    
-    mediaRecorder.start(); 
-    isRecordingF2F = true; 
-    btn.classList.add('recording');
-    
-  } catch (e) { 
-      alert("يرجى السماح للمتصفح باستخدام الميكروفون من إعدادات الهاتف."); 
-  }
+    mediaRecorder.start(); isRecordingF2F = true; btn.classList.add('recording');
+  } catch (e) { alert("الرجاء السماح بالمايكروفون"); }
 }
 document.getElementById('micA').onclick = () => toggleMicF2F('A');
 document.getElementById('micB').onclick = () => toggleMicF2F('B');
 
-// 9. Messenger Logic
+// 8. MESSENGER & FRIENDS
 async function generateFriendCode() {
   const uref = db.collection('users').doc(currentUser.uid);
   const snap = await uref.get();
@@ -356,9 +312,7 @@ async function generateFriendCode() {
     const code = Math.random().toString(36).substring(2, 8).toUpperCase();
     await uref.set({ code, email: currentUser.email });
     document.getElementById('myFriendCode').textContent = code;
-  } else {
-    document.getElementById('myFriendCode').textContent = snap.data().code;
-  }
+  } else { document.getElementById('myFriendCode').textContent = snap.data().code; }
 }
 
 document.getElementById('addFriendBtn').onclick = async () => {
@@ -367,11 +321,11 @@ document.getElementById('addFriendBtn').onclick = async () => {
   const snap = await db.collection('users').where('code', '==', code).get();
   if (snap.empty) return alert("لا يوجد مستخدم بهذا الكود");
   const friendDoc = snap.docs[0];
-  await db.collection('users').doc(currentUser.uid).collection('friends').doc(friendDoc.id).set(friendDoc.data());
+  await db.collection('users').doc(currentUser.uid).collection('friends').doc(friendDoc.id).set({ uid: friendDoc.id, ...friendDoc.data() });
   document.getElementById('addFriendInput').value = '';
 };
 
-function initFriendsList() {
+function loadFriends() {
   db.collection('users').doc(currentUser.uid).collection('friends').onSnapshot(snap => {
     const list = document.getElementById('friendsList');
     list.innerHTML = snap.empty ? '<p style="text-align:center; padding:20px; color:#888;">لا يوجد أصدقاء</p>' : '';
@@ -391,8 +345,10 @@ function openChat(f) {
   document.getElementById('chatUI').style.display = 'flex';
   document.getElementById('chatName').textContent = f.email.split('@')[0];
   document.getElementById('chatAvatar').textContent = f.email[0].toUpperCase();
-  const chatId = [currentUser.uid, f.uid || f.email].sort().join('_');
-  db.collection('chats').doc(chatId).collection('messages').orderBy('time').onSnapshot(snap => {
+  const chatId = [currentUser.uid, f.uid].sort().join('_');
+  
+  if (unsubMessages) unsubMessages();
+  unsubMessages = db.collection('chats').doc(chatId).collection('messages').orderBy('time').onSnapshot(snap => {
     const area = document.getElementById('chatMessagesArea');
     area.innerHTML = '';
     snap.forEach(doc => {
@@ -401,8 +357,9 @@ function openChat(f) {
       const div = document.createElement('div');
       div.className = `msg ${isMe ? 'sent' : 'recv'}`;
       div.innerHTML = m.image ? `<img src="${m.image}">` : m.text;
+      
       if (!isMe && autoTranslate && m.text) {
-        fetch(CHAT_API, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ messages: [{role: 'user', content: `Translate to ${document.getElementById('targetLangChat').value}, output only: ${m.text}`}] }) })
+        fetch(CHAT_API, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ messages: [{role: 'user', content: `Translate to ${document.getElementById('targetLangChat').value}, output ONLY translation: ${m.text}`}] }) })
         .then(r => r.json()).then(d => {
           if (d.reply) {
             div.innerHTML += `<div class="trans">↳ ${d.reply}</div>`;
@@ -415,17 +372,18 @@ function openChat(f) {
     area.scrollTop = area.scrollHeight;
   });
 }
-document.getElementById('closeChatBtn').onclick = () => { document.getElementById('chatUI').style.display = 'none'; currentFriend = null; };
+
+document.getElementById('closeChatBtn').onclick = () => { document.getElementById('chatUI').style.display = 'none'; currentFriend = null; if(unsubMessages) unsubMessages(); };
 document.getElementById('transToggleBtn').onclick = function() { autoTranslate = !autoTranslate; this.textContent = `ترجمة: ${autoTranslate?'ON':'OFF'} 🌐`; this.style.background = autoTranslate ? 'var(--accent)' : 'gray'; };
 
-// إرسال رسالة وملفات في الشات
 document.getElementById('chatSendBtn').onclick = async () => {
   const txt = document.getElementById('chatInput').value.trim();
   if (!txt || !currentFriend) return;
   document.getElementById('chatInput').value = '';
-  const chatId = [currentUser.uid, currentFriend.uid || currentFriend.email].sort().join('_');
+  const chatId = [currentUser.uid, currentFriend.uid].sort().join('_');
   await db.collection('chats').doc(chatId).collection('messages').add({ text: txt, sender: currentUser.uid, time: firebase.firestore.FieldValue.serverTimestamp() });
 };
+
 document.getElementById('chatFileBtn').onclick = () => document.getElementById('fileInput').click();
 document.getElementById('fileInput').onchange = async (e) => {
   const file = e.target.files[0];
@@ -433,32 +391,33 @@ document.getElementById('fileInput').onchange = async (e) => {
   const reader = new FileReader();
   reader.onload = async (ev) => {
     if (file.type.startsWith('image/')) {
-      const chatId = [currentUser.uid, currentFriend.uid || currentFriend.email].sort().join('_');
+      const chatId = [currentUser.uid, currentFriend.uid].sort().join('_');
       await db.collection('chats').doc(chatId).collection('messages').add({ image: ev.target.result, sender: currentUser.uid, time: firebase.firestore.FieldValue.serverTimestamp() });
-    } else { alert("حالياً يتم دعم الصور فقط في الدردشة"); }
+    } else { alert("حالياً يتم دعم الصور فقط"); }
   };
   reader.readAsDataURL(file);
 };
 
-// تسجيل الصوت في المسنجر
 document.getElementById('chatMicBtn').onclick = async function() {
   if (isRecordingChat) { mediaRecorder.stop(); isRecordingChat = false; this.classList.remove('recording'); return; }
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    mediaRecorder = new MediaRecorder(stream);
+    let options = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? { mimeType: 'audio/webm;codecs=opus' } : (MediaRecorder.isTypeSupported('audio/mp4') ? { mimeType: 'audio/mp4' } : {});
+    mediaRecorder = new MediaRecorder(stream, options);
     audioChunks = [];
     mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
     mediaRecorder.onstop = async () => {
-      const blob = new Blob(audioChunks, {type: 'audio/webm'});
+      const ext = options.mimeType && options.mimeType.includes('mp4') ? 'audio.mp4' : 'audio.webm';
+      const blob = new Blob(audioChunks, {type: options.mimeType || 'audio/webm'});
       const fd = new FormData();
-      fd.append('file', blob, 'audio.webm');
+      fd.append('file', blob, ext);
       fd.append('target_lang', document.getElementById('targetLangChat').value);
       fd.append('language', 'ar');
       try {
         const res = await fetch(TRANSCRIBE_API, {method: 'POST', body: fd});
         const data = await res.json();
         if (data.original) {
-          const chatId = [currentUser.uid, currentFriend.uid || currentFriend.email].sort().join('_');
+          const chatId = [currentUser.uid, currentFriend.uid].sort().join('_');
           await db.collection('chats').doc(chatId).collection('messages').add({ text: data.original, sender: currentUser.uid, time: firebase.firestore.FieldValue.serverTimestamp() });
         }
       } catch (e) { alert("فشل الارسال"); }
@@ -467,32 +426,124 @@ document.getElementById('chatMicBtn').onclick = async function() {
   } catch (e) { alert("الرجاء السماح بالمايك"); }
 };
 
-// 10. WebRTC (المكالمات)
+// 9. WEBRTC CALLS (REAL SIGNALING)
+const servers = { iceServers: [{ urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }] };
+let localStreamCall = null;
+
 document.getElementById('callVoiceBtn').onclick = () => startCall(false);
 document.getElementById('callVideoBtn').onclick = () => startCall(true);
 
 async function startCall(isVideo) {
   if (!currentFriend) return;
+  const callDocRef = db.collection('calls').doc();
+  const offerCandidates = callDocRef.collection('offerCandidates');
+  const answerCandidates = callDocRef.collection('answerCandidates');
+
+  document.getElementById('callOverlay').style.display = 'flex';
+  document.getElementById('callControls').style.display = 'flex';
+
   try {
-    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo });
-    document.getElementById('localVideo').srcObject = localStream;
-    document.getElementById('callOverlay').style.display = 'flex';
-    
-    // إعداد الاتصال (ملاحظة: يتطلب إعداد Signaling كامل عبر Firebase لجعله يعمل بين جهازين)
-    pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-    localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-    
-    pc.ontrack = (event) => { document.getElementById('remoteVideo').srcObject = event.streams[0]; };
-    
-    alert("ميزة المكالمات جاهزة تقنياً وتحتاج فقط لضبط إعدادات الـ Signaling في Firebase لجعلها تعمل بينك وبين صديقك.");
-  } catch(e) { alert("لا يمكن الوصول للكاميرا/الميك"); }
+    localStreamCall = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo });
+    document.getElementById('localVideo').srcObject = localStreamCall;
+    document.getElementById('localVideo').style.display = isVideo ? 'block' : 'none';
+
+    pc = new RTCPeerConnection(servers);
+    localStreamCall.getTracks().forEach(track => pc.addTrack(track, localStreamCall));
+
+    pc.ontrack = (event) => {
+      document.getElementById('remoteVideo').srcObject = event.streams[0];
+      document.getElementById('remoteVideo').style.display = 'block';
+    };
+
+    pc.onicecandidate = (event) => { if (event.candidate) offerCandidates.add(event.candidate.toJSON()); };
+
+    const offerDescription = await pc.createOffer();
+    await pc.setLocalDescription(offerDescription);
+
+    await callDocRef.set({ offer: { type: offerDescription.type, sdp: offerDescription.sdp }, caller: currentUser.uid, callee: currentFriend.uid, status: 'ringing', isVideo: isVideo });
+
+    callDocRef.onSnapshot((snapshot) => {
+      const data = snapshot.data();
+      if (!pc.currentRemoteDescription && data?.answer) { pc.setRemoteDescription(new RTCSessionDescription(data.answer)); }
+    });
+
+    answerCandidates.onSnapshot((snapshot) => {
+      snapshot.docChanges().forEach((change) => { if (change.type === 'added') pc.addIceCandidate(new RTCIceCandidate(change.doc.data())); });
+    });
+
+    currentCallId = callDocRef.id;
+  } catch (e) { alert("لا يمكن الوصول للكاميرا/الميكروفون"); endCall(); }
 }
 
-document.getElementById('endCallBtn').onclick = () => {
-  if (pc) pc.close();
-  if (localStream) localStream.getTracks().forEach(t => t.stop());
+function listenForIncomingCalls() {
+  if (!currentUser) return;
+  if (unsubCalls) unsubCalls();
+  unsubCalls = db.collection('calls').where('callee', '==', currentUser.uid).where('status', '==', 'ringing').onSnapshot(snapshot => {
+    snapshot.docChanges().forEach(async (change) => {
+      if (change.type === 'added') {
+        const callData = change.doc.data();
+        currentCallId = change.doc.id;
+        document.getElementById('callOverlay').style.display = 'flex';
+        document.getElementById('callControls').style.display = 'none';
+        document.getElementById('incomingCallControls').style.display = 'flex';
+
+        document.getElementById('acceptCallBtn').onclick = async () => {
+          document.getElementById('incomingCallControls').style.display = 'none';
+          document.getElementById('callControls').style.display = 'flex';
+          await answerCall(currentCallId, callData.isVideo);
+        };
+        document.getElementById('rejectCallBtn').onclick = async () => {
+          await db.collection('calls').doc(currentCallId).update({ status: 'rejected' });
+          endCall();
+        };
+      }
+    });
+  });
+}
+
+async function answerCall(callId, isVideo) {
+  const callDocRef = db.collection('calls').doc(callId);
+  const answerCandidates = callDocRef.collection('answerCandidates');
+  const offerCandidates = callDocRef.collection('offerCandidates');
+
+  try {
+    localStreamCall = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo });
+    document.getElementById('localVideo').srcObject = localStreamCall;
+    document.getElementById('localVideo').style.display = isVideo ? 'block' : 'none';
+
+    pc = new RTCPeerConnection(servers);
+    localStreamCall.getTracks().forEach(track => pc.addTrack(track, localStreamCall));
+
+    pc.ontrack = (event) => {
+      document.getElementById('remoteVideo').srcObject = event.streams[0];
+      document.getElementById('remoteVideo').style.display = 'block';
+    };
+
+    pc.onicecandidate = (event) => { if (event.candidate) answerCandidates.add(event.candidate.toJSON()); };
+
+    const callData = (await callDocRef.get()).data();
+    await pc.setRemoteDescription(new RTCSessionDescription(callData.offer));
+
+    const answerDescription = await pc.createAnswer();
+    await pc.setLocalDescription(answerDescription);
+    await callDocRef.update({ answer: { type: answerDescription.type, sdp: answerDescription.sdp }, status: 'connected' });
+
+    offerCandidates.onSnapshot((snapshot) => {
+      snapshot.docChanges().forEach((change) => { if (change.type === 'added') pc.addIceCandidate(new RTCIceCandidate(change.doc.data())); });
+    });
+  } catch (e) { alert("فشل الاتصال"); endCall(); }
+}
+
+function endCall() {
+  if (pc) { pc.close(); pc = null; }
+  if (localStreamCall) { localStreamCall.getTracks().forEach(t => t.stop()); localStreamCall = null; }
+  if (currentCallId) { db.collection('calls').doc(currentCallId).update({ status: 'ended' }).catch(()=>{}); currentCallId = null; }
   document.getElementById('callOverlay').style.display = 'none';
-};
+  document.getElementById('localVideo').srcObject = null;
+  document.getElementById('remoteVideo').srcObject = null;
+}
+document.getElementById('endCallBtn').onclick = endCall;
 </script>
 </body>
 </html>
+<body>
