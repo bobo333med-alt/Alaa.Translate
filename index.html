@@ -281,34 +281,69 @@ document.getElementById('f2fSendBtn').onclick = async () => {
 
 async function toggleMicF2F(speaker) {
   const btn = document.getElementById(speaker === 'A' ? 'micA' : 'micB');
-  if (isRecordingF2F) { mediaRecorder.stop(); isRecordingF2F = false; btn.classList.remove('recording'); return; }
+  
+  // إذا كان يسجل، أوقف التسجيل
+  if (isRecordingF2F) { 
+      mediaRecorder.stop(); 
+      isRecordingF2F = false; 
+      btn.classList.remove('recording'); 
+      return; 
+  }
+
   try {
+    // طلب المايك
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    mediaRecorder = new MediaRecorder(stream);
+    
+    // اكتشاف الصيغة المدعومة (للآيفون والأندرويد)
+    let options = {};
+    if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+        options = { mimeType: 'audio/webm;codecs=opus' };
+    } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+        options = { mimeType: 'audio/mp4' }; // للآيفون
+    }
+
+    mediaRecorder = new MediaRecorder(stream, options);
     audioChunks = [];
     mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+    
     mediaRecorder.onstop = async () => {
-      const blob = new Blob(audioChunks, {type: 'audio/webm'});
+      // تحديد الامتداد بناءً على الصيغة
+      const ext = options.mimeType && options.mimeType.includes('mp4') ? 'audio.mp4' : 'audio.webm';
+      const blob = new Blob(audioChunks, {type: options.mimeType || 'audio/webm'});
+      
       const fd = new FormData();
-      fd.append('file', blob, 'audio.webm');
+      fd.append('file', blob, ext);
       fd.append('target_lang', speaker === 'A' ? langB.value : langA.value);
       fd.append('language', speaker === 'A' ? langA.value : langB.value);
+      
       addF2FMsg("جاري معالجة الصوت...", 'recv', 'en');
+      
       try {
         const res = await fetch(TRANSCRIBE_API, {method: 'POST', body: fd});
         const data = await res.json();
         document.getElementById('f2fChatArea').lastChild.remove();
+        
         if (data.original) {
           addF2FMsg(data.original, speaker === 'A' ? 'sent' : 'recv', speaker === 'A' ? langA.value : langB.value);
           if (data.translated) {
             addF2FMsg(data.translated, speaker === 'A' ? 'recv' : 'sent', speaker === 'A' ? langB.value : langA.value);
             speak(data.translated, speaker === 'A' ? langB.value : langA.value);
           }
+        } else if (data.translated && data.translated.includes("Error")) {
+          addF2FMsg("الخادم واجه خطأ في الترجمة", 'recv', 'en');
         }
-      } catch (e) { document.getElementById('f2fChatArea').lastChild.textContent = "فشل الاتصال"; }
+      } catch (e) { 
+          document.getElementById('f2fChatArea').lastChild.textContent = "فشل الاتصال بالخادم"; 
+      }
     };
-    mediaRecorder.start(); isRecordingF2F = true; btn.classList.add('recording');
-  } catch (e) { alert("الرجاء السماح بالمايك"); }
+    
+    mediaRecorder.start(); 
+    isRecordingF2F = true; 
+    btn.classList.add('recording');
+    
+  } catch (e) { 
+      alert("يرجى السماح للمتصفح باستخدام الميكروفون من إعدادات الهاتف."); 
+  }
 }
 document.getElementById('micA').onclick = () => toggleMicF2F('A');
 document.getElementById('micB').onclick = () => toggleMicF2F('B');
