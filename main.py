@@ -68,7 +68,7 @@ async def transcribe_endpoint(
         
         # ترجمة النص المستخرج
         translation_completion = client.chat.completions.create(
-          model="llama-3.3-70b-versatile",
+          model="llama-3.1-8b-instant",
             messages=[
                 {"role": "system", "content": f"Translate the following text to {target_lang}. Output ONLY the translation."},
                 {"role": "user", "content": original_text}
