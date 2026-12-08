@@ -607,7 +607,6 @@ function loginWithGoogle() { auth.signInWithRedirect(new firebase.auth.GoogleAut
 function loginWithGithub() { auth.signInWithRedirect(new firebase.auth.GithubAuthProvider()).catch(err => showAuthError(err.message)); }
 function loginWithTwitter() { auth.signInWithRedirect(new firebase.auth.TwitterAuthProvider()).catch(err => showAuthError(err.message)); }
 function logoutUser() { auth.signOut().then(() => window.location.reload()); }
-auth.getRedirectResult().catch((e) => showAuthError(e.message));
 auth.onAuthStateChanged(user => {
   const authOverlay = document.getElementById('authOverlay');
   const landingOverlay = document.getElementById('landingOverlay');
