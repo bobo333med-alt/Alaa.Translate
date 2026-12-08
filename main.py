@@ -6,34 +6,34 @@ import os
 import uvicorn
 from groq import Groq
 
-# التعديل هنا: إضافة redirect_slashes=False
+# إعداد التطبيق مع تعطيل إعادة التوجيه
 app = FastAPI(redirect_slashes=False)
 
-# 1. إعدادات CORS (هذا هو الحل لخطأ Failed to fetch)
+# إعدادات CORS للسماح بالاتصال من الواجهة
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], 
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# 2. إعداد Groq (تأكد من وضع المفتاح في Render Environment)
+# إعداد Groq (يقرأ المفتاح من إعدادات Render)
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
 client = Groq(api_key=GROQ_API_KEY)
 
-# نموذج البيانات القادمة من الواجهة
 class ChatRequest(BaseModel):
     messages: List[dict]
     is_translation: Optional[bool] = False
     session_id: Optional[str] = None
 
-# 3. مسار الدردشة والترجمة
+# مسار الدردشة والترجمة النصية
 @app.post("/chat")
 async def chat_endpoint(request: ChatRequest):
     try:
+        # تم تحديث النموذج إلى النسخة الجديدة
         completion = client.chat.completions.create(
-            model="llama3-8b-8192",
+            model="llama-3.1-8b-instant",
             messages=request.messages,
             temperature=0.7,
             max_tokens=1024,
@@ -43,7 +43,7 @@ async def chat_endpoint(request: ChatRequest):
     except Exception as e:
         return {"reply": f"Error from Groq: {str(e)}"}
 
-# 4. مسار تحويل الصوت إلى نص
+# مسار تحويل الصوت إلى نص وترجمته
 @app.post("/transcribe")
 async def transcribe_endpoint(
     file: UploadFile = File(...),
@@ -64,11 +64,11 @@ async def transcribe_endpoint(
             )
         
         os.remove(file_location)
-        
         original_text = transcription.text
         
+        # ترجمة النص المستخرج
         translation_completion = client.chat.completions.create(
-            model="llama3-8b-8192",
+            model="llama-3.1-8b-instant",
             messages=[
                 {"role": "system", "content": f"Translate the following text to {target_lang}. Output ONLY the translation."},
                 {"role": "user", "content": original_text}
@@ -84,7 +84,7 @@ async def transcribe_endpoint(
     except Exception as e:
         return {"original": "", "translated": f"Error: {str(e)}"}
 
-# مسار للتأكد من أن الخادم يعمل
+# مسار التأكد من عمل الخادم
 @app.get("/health")
 def health_check():
     return {"status": "ok", "message": "Server is awake"}
