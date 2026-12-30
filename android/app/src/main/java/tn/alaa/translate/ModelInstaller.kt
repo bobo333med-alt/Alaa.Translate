@@ -60,8 +60,8 @@ class ModelInstaller(private val context: Context) {
 
         val connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
-            connectTimeout = 20_000
-            readTimeout = 60_000
+            connectTimeout = 30_000
+            readTimeout = 180_000
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", "Alaa.Translate-Android")
         }
@@ -69,8 +69,8 @@ class ModelInstaller(private val context: Context) {
         try {
             connection.connect()
             val finalHost = connection.url.host.lowercase()
-            if (connection.responseCode != HttpURLConnection.HTTP_OK ||
-                !(finalHost == "github.com" || finalHost.endsWith(".githubusercontent.com"))) {
+            if (connection.responseCode != HttpURLConnection.HTTP_OK || connection.url.protocol != "https" ||
+                !(finalHost == "github.com" || finalHost.endsWith(".githubusercontent.com")) ) {
                 error("مصدر تنزيل النموذج غير موثوق أو غير متاح")
             }
             val total = connection.contentLengthLong
