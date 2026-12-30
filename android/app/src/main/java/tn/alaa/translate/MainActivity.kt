@@ -8,9 +8,13 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Bundle
 import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Spinner
 import android.widget.TextView
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
@@ -20,15 +24,27 @@ class MainActivity : Activity() {
         private const val REQUEST_MICROPHONE = 4101
         private const val SAMPLE_RATE = 16_000
         private const val MAX_RECORDING_MS = 30_000L
+        private val LANGUAGE_CODES = listOf("ar", "en", "fr")
+        private val LANGUAGE_NAMES = listOf("العربية", "English", "Français")
     }
 
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var installer: ModelInstaller
+    private lateinit var translationInstaller: MozillaTranslationInstaller
+    private lateinit var translationManager: LocalTranslationManager
     private lateinit var status: TextView
     private lateinit var transcript: TextView
     private lateinit var downloadButton: Button
     private lateinit var recordButton: Button
     private lateinit var stopButton: Button
+
+    private lateinit var translationStatus: TextView
+    private lateinit var translationDownloadButton: Button
+    private lateinit var translateButton: Button
+    private lateinit var translationInput: EditText
+    private lateinit var translationOutput: TextView
+    private lateinit var sourceSpinner: Spinner
+    private lateinit var targetSpinner: Spinner
 
     @Volatile private var recording = false
     private var recorder: AudioRecord? = null
@@ -64,7 +80,7 @@ class MainActivity : Activity() {
 
     private fun installModel() {
         downloadButton.isEnabled = false
-        status.text = "جارٍ تنزيل النموذج الرسمي والتحقق من سلامته… حجمه نحو 279 MB."
+        status.text = "جارٍ تنزيل نموذج التعرف الرسمي والتحقق من سلامته… حجمه نحو 279 MB."
         worker.execute {
             try {
                 installer.install { done, total ->
@@ -79,6 +95,80 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     status.text = "تعذر تثبيت النموذج: ${e.message ?: "خطأ غير معروف"}"
                     refreshModelState()
+                }
+            }
+        }
+    }
+
+    private fun refreshTranslationState() {
+        translationDownloadButton.isEnabled = false
+        translateButton.isEnabled = false
+        translationStatus.text = "جارٍ فحص نماذج الترجمة المحلية…"
+        worker.execute {
+            val installed = try { translationInstaller.isInstalledAll() } catch (_: Exception) { false }
+            runOnUiThread {
+                translationStatus.text = if (installed) {
+                    "✓ نماذج العربية والإنجليزية والفرنسية مثبتة. الترجمة تعمل محلياً."
+                } else {
+                    "نماذج الترجمة غير مكتملة. حمّلها مرة واحدة؛ حجمها الإجمالي أقل من 350 MB تقريباً."
+                }
+                translationDownloadButton.isEnabled = !installed
+                translateButton.isEnabled = installed
+            }
+        }
+    }
+
+    private fun installTranslationModels() {
+        translationDownloadButton.isEnabled = false
+        translateButton.isEnabled = false
+        translationStatus.text = "جارٍ تنزيل نماذج الترجمة الرسمية من Mozilla والتحقق منها…"
+        worker.execute {
+            try {
+                translationInstaller.installAll { file, done, total ->
+                    val percent = if (total > 0) (done * 100 / total).toInt() else 0
+                    runOnUiThread { translationStatus.text = "تنزيل $file: $percent%" }
+                }
+                runOnUiThread {
+                    translationStatus.text = "اكتمل تثبيت نماذج الترجمة الأربعة والتحقق من بصمات النماذج."
+                    refreshTranslationState()
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    translationStatus.text = "تعذر تثبيت نماذج الترجمة: ${e.message ?: "خطأ غير معروف"}"
+                    refreshTranslationState()
+                }
+            }
+        }
+    }
+
+    private fun translateTypedText() {
+        val input = translationInput.text.toString().trim()
+        if (input.isEmpty()) {
+            translationStatus.text = "اكتب نصاً أولاً."
+            return
+        }
+        val source = LANGUAGE_CODES[sourceSpinner.selectedItemPosition]
+        val target = LANGUAGE_CODES[targetSpinner.selectedItemPosition]
+        if (source == target) {
+            translationOutput.text = input
+            translationStatus.text = "لغة المصدر والهدف متطابقتان."
+            return
+        }
+
+        translateButton.isEnabled = false
+        translationStatus.text = "جارٍ التحميل إلى الذاكرة والترجمة على الهاتف…"
+        worker.execute {
+            try {
+                val translated = translationManager.translate(source, target, input)
+                runOnUiThread {
+                    translationOutput.text = translated
+                    translationStatus.text = "تمت الترجمة محلياً. لم يُرسل النص إلى أي خادم."
+                    translateButton.isEnabled = translationInstaller.isInstalledAll()
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    translationStatus.text = "فشلت الترجمة المحلية: ${e.message ?: "خطأ غير معروف"}"
+                    translateButton.isEnabled = translationInstaller.isInstalledAll()
                 }
             }
         }
@@ -194,9 +284,47 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun addTranslationSection(root: LinearLayout) {
+        root.addView(text("3 — الترجمة النصية المحلية", 20f, true))
+        root.addView(text("المرحلة التجريبية تدعم العربية والإنجليزية والفرنسية. الترجمة بين العربية والفرنسية تمر عبر الإنجليزية، وكلها تتم على الهاتف.", 14f))
+
+        sourceSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, LANGUAGE_NAMES)
+            setSelection(0)
+        }
+        targetSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, LANGUAGE_NAMES)
+            setSelection(1)
+        }
+        root.addView(text("من اللغة", 15f, true))
+        root.addView(sourceSpinner, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        root.addView(text("إلى اللغة", 15f, true))
+        root.addView(targetSpinner, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        translationInput = EditText(this).apply {
+            hint = "اكتب النص الذي تريد ترجمته"
+            minLines = 3
+            gravity = Gravity.TOP or Gravity.START
+            setPadding(14, 14, 14, 14)
+        }
+        root.addView(translationInput, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        translationDownloadButton = button("تنزيل نماذج الترجمة المحلية", ::installTranslationModels)
+        root.addView(translationDownloadButton)
+        translationStatus = text("نماذج الترجمة لم تُفحص بعد.", 14f)
+        root.addView(translationStatus)
+        translateButton = button("ترجمة دون إنترنت", ::translateTypedText).apply { isEnabled = false }
+        root.addView(translateButton)
+        root.addView(text("النتيجة", 17f, true))
+        translationOutput = text("ستظهر الترجمة هنا.", 17f)
+        translationOutput.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        root.addView(translationOutput)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installer = ModelInstaller(this)
+        translationInstaller = MozillaTranslationInstaller(this)
+        translationManager = LocalTranslationManager(this, translationInstaller)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -226,12 +354,15 @@ class MainActivity : Activity() {
         transcript = text("ستظهر نتيجة التعرف هنا.", 17f)
         root.addView(transcript)
 
+        addTranslationSection(root)
+
         root.addView(text(
-            "مهم: هذه المرحلة تنفذ التعرف على الكلام محلياً فقط (ASR). الترجمة النصية المحلية والنطق الصوتي المحلي سيضافان بعد اختيار نماذج مناسبة واختبارها. لا يوجد تحويل سحابي احتياطي.",
+            "مهم: التعرف على الكلام والترجمة النصية يعملان محلياً بعد تثبيت النماذج. النطق الصوتي المحلي لم يكتمل بعد، ولا يوجد تحويل سحابي احتياطي.",
             13f
         ))
         setContentView(ScrollView(this).apply { addView(root) })
         refreshModelState()
+        refreshTranslationState()
     }
 
     override fun onRequestPermissionsResult(
