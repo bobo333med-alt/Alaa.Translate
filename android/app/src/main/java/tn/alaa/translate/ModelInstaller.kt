@@ -129,7 +129,7 @@ class ModelInstaller(private val context: Context) {
             while (true) {
                 val entry = tar.nextTarEntry ?: break
                 if (entry.isDirectory || entry.isSymbolicLink || entry.isLink) continue
-                val normalized = entry.name.replace('\\', '/')
+                val normalized = entry.name.replace('\\', '/').removePrefix("./")
                 if (!normalized.startsWith("$MODEL_DIR/")) continue
                 val name = normalized.removePrefix("$MODEL_DIR/")
                 if (name !in required) continue
