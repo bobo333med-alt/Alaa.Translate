@@ -1,0 +1,110 @@
+name: Alaa.Translate Android app build
+on:
+  push:
+    branches: [local-engine-lab]
+    paths:
+      - "android/**"
+      - ".github/workflows/android-app-build.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: alaa-android-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Configure Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          set -o pipefail
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      - name: Initialize required Bergamot native submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd android/third_party/translate-kit
+          git submodule update --init --recursive third_party/cld2
+          git submodule update --init third_party/translations
+          git -C third_party/translations submodule update --init --recursive inference/3rd_party/ssplit-cpp inference/marian-fork/src/3rd_party/sentencepiece inference/marian-fork/src/3rd_party/intgemm inference/marian-fork/src/3rd_party/ruy inference/marian-fork/src/3rd_party/simd_utils
+      - name: Apply pinned Bergamot engine patches
+        run: android/third_party/translate-kit/scripts/apply-engine-patches.sh
+      - name: Build Alaa.Translate APK
+        working-directory: android
+        run: gradle --no-daemon assembleDebug -PtestAbi=arm64-v8a -PVERSION_NAME=0.1.0
+      - name: Verify APK
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          echo "APK contents:"
+          unzip -l "$APK" | grep -E "classes[0-9]*\\.dex|lib/[^/]+/.*\\.so" || true
+          if ! unzip -l "$APK" | grep -q "lib/arm64-v8a/.*\\.so"; then
+            echo "ERROR: no arm64 native runtime library found in APK"
+            exit 1
+          fi
+          if ! unzip -l "$APK" | grep -q "lib/arm64-v8a/libtranslate-kit.so"; then
+            echo "ERROR: Bergamot translation runtime missing from APK"
+            exit 1
+          fi
+          # Android may place application/dependency classes in classes2.dex or later.
+          DEX_DIR="$(mktemp -d)"
+          unzip -j "$APK" 'classes*.dex' -d "$DEX_DIR" >/dev/null
+          if ! cat "$DEX_DIR"/classes*.dex | strings | grep -q "com/k2fsa/sherpa/onnx"; then
+            echo "ERROR: sherpa-onnx Kotlin classes not found in any APK DEX file"
+            exit 1
+          fi
+          if ! cat "$DEX_DIR"/classes*.dex | strings | grep -q "OfflineTtsEngine"; then
+            echo "ERROR: Alaa.Translate offline TTS engine class not found in any APK DEX file"
+            exit 1
+          fi
+          rm -rf "$DEX_DIR"
+          if ! unzip -p "$APK" lib/arm64-v8a/libsherpa-onnx-jni.so | strings | grep -qi "OfflineTts"; then
+            echo "ERROR: sherpa-onnx native TTS symbols not found in APK"
+            exit 1
+          fi
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          "$AAPT" dump permissions "$APK" | grep -q "android.permission.INTERNET"
+          "$AAPT" dump permissions "$APK" | grep -q "android.permission.RECORD_AUDIO"
+          for LICENSE in \
+            "assets/licenses/Alaa.Translate-GPL-3.0.txt" \
+            "assets/licenses/espeak-ng-GPL-3.0.txt" \
+            "assets/licenses/THIRD_PARTY_NOTICES.md" \
+            "assets/licenses/translate-kit-APACHE-2.0.txt" \
+            "assets/licenses/translate-kit-NOTICE.txt" \
+            "assets/licenses/translate-kit-THIRD_PARTY_LICENSES.md" \
+            "assets/licenses/mozilla-translations-MPL-2.0.txt" \
+            "assets/licenses/sherpa-onnx-APACHE-2.0.txt" \
+            "assets/licenses/TTS_MODEL_ATTRIBUTION.md"; do
+            if ! unzip -l "$APK" | grep -q "$LICENSE"; then
+              echo "ERROR: missing bundled license notice $LICENSE"
+              exit 1
+            fi
+          done
+          echo "PASS: Sherpa ASR, TTS and Bergamot MT runtimes are packaged."
+          echo "PASS: third-party license notices are bundled in the APK."
+          sha256sum "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alaa-translate-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

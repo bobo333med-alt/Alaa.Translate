@@ -1,0 +1,3 @@
+[submodule "android/third_party/translate-kit"]
+	path = android/third_party/translate-kit
+	url = https://github.com/marcosholgado/translate-kit.git

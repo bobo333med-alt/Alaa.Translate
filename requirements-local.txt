@@ -1,0 +1,3 @@
+# Optional local translation engine. Kept separate from Render's production
+# requirements so the existing deployment is not forced to install ML packages.
+argostranslate>=1.9.6
