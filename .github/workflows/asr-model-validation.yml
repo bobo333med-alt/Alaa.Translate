@@ -1,0 +1,68 @@
+name: Offline ASR model validation
+on:
+  push:
+    branches: [local-engine-lab]
+    paths:
+      - "android/app/src/main/java/tn/alaa/translate/OfflineAsrEngine.kt"
+      - "android/app/src/main/java/tn/alaa/translate/ModelInstaller.kt"
+      - ".github/workflows/asr-model-validation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: alaa-asr-model-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download and verify official v2 model archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-int8-2026-02-05.tar.bz2"
+          URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$ARCHIVE"
+          curl --fail --location --retry 3 --output "$ARCHIVE" "$URL"
+          echo "951b32409aade32bd525310bb39e9666773ba3fc611a39e817f620936d76c631  $ARCHIVE" | sha256sum --check
+          tar -xjf "$ARCHIVE"
+          rm "$ARCHIVE"
+      - name: Install pinned sherpa runtime
+        run: python -m pip install --disable-pip-version-check "sherpa-onnx==1.13.5" "numpy<2.0" soundfile
+      - name: Run multilingual CTC smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import time
+          import numpy as np
+          import soundfile as sf
+          import sherpa_onnx
+
+          root = Path("sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-int8-2026-02-05")
+          recognizer = sherpa_onnx.OfflineRecognizer.from_omnilingual_asr_ctc(
+              model=str(root / "model.int8.onnx"),
+              tokens=str(root / "tokens.txt"),
+              num_threads=2,
+          )
+          for language in ("en", "fr", "de", "es"):
+              path = root / "test_wavs" / f"{language}.wav"
+              audio, sample_rate = sf.read(path, dtype="float32", always_2d=True)
+              samples = np.ascontiguousarray(audio[:, 0])
+              stream = recognizer.create_stream()
+              stream.accept_waveform(sample_rate=sample_rate, waveform=samples)
+              start = time.time()
+              recognizer.decode_stream(stream)
+              elapsed = time.time() - start
+              transcript = stream.result.text.strip()
+              print(f"{language}: {transcript}")
+              print(f"  audio={len(samples)/sample_rate:.2f}s inference={elapsed:.2f}s")
+              if not transcript:
+                  raise SystemExit(f"Empty transcript for {language}")
+          print("PASS: Omnilingual ASR CTC v2 model loads and decodes all four bundled language samples.")
+          PY
