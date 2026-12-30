@@ -87,7 +87,7 @@ jobs:
             "assets/licenses/translate-kit-NOTICE.txt" \
             "assets/licenses/translate-kit-THIRD_PARTY_LICENSES.md" \
             "assets/licenses/mozilla-translations-MPL-2.0.txt" \
-            "assets/licenses/sherpa-onnx-APACHE-2.0.txt" \\
+            "assets/licenses/sherpa-onnx-APACHE-2.0.txt" \
             "assets/licenses/TTS_MODEL_ATTRIBUTION.md"; do
             if ! unzip -l "$APK" | grep -q "$LICENSE"; then
               echo "ERROR: missing bundled license notice $LICENSE"
