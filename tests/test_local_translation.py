@@ -77,3 +77,30 @@ def test_status_lists_installed_local_models(monkeypatch):
     status = api.local_engine_status()
     assert status["available"] is True
     assert status["installed_languages"] == [{"code": "en", "name": "English"}]
+
+
+def test_local_translate_endpoint_returns_offline_result(monkeypatch):
+    from local_engine import api
+
+    monkeypatch.setattr(api, "translate_text", lambda text, source, target: "bonjour")
+    result = api.local_translate(api.LocalTranslateRequest(
+        text="hello", source="en", target="fr"
+    ))
+    assert result["translated"] == "bonjour"
+    assert result["mode"] == "offline"
+    assert result["engine"] == "argos-translate"
+
+
+def test_local_translate_endpoint_never_falls_back_to_cloud(monkeypatch):
+    from fastapi import HTTPException
+    from local_engine import api
+
+    def missing_pair(*args):
+        raise translation.LocalTranslationUnavailable("pair missing")
+
+    monkeypatch.setattr(api, "translate_text", missing_pair)
+    with pytest.raises(HTTPException) as error:
+        api.local_translate(api.LocalTranslateRequest(
+            text="hello", source="en", target="xx"
+        ))
+    assert error.value.status_code == 503
