@@ -73,3 +73,17 @@ Before selecting quantization/model bundles, record the exact Android phone mode
 - Vosk Android demo: https://github.com/alphacep/vosk-android-demo
 - HayaiTTS: https://github.com/HayaiApp/HayaiTTS
 - translatasm: https://github.com/Quad4-Software/translatasm
+
+
+## Repository-version verification (important correction)
+
+The repository's default branch README is an older RTranslator 1.x document and describes paid Google Cloud APIs. Do not use that default-branch version as the offline implementation.
+
+The separately inspected `v3.00` branch README explicitly describes on-device/offline translation and speech recognition, and says models are downloaded to the phone. Its v3 beta notes offer Mozilla Bergamot, MADLAD-400 3B, and HY-MT 1.5 1.8B translation choices. The v3 README still warns that the application needs at least 6 GB RAM for stable operation and a sufficiently fast CPU. It lists Android minimum SDK 28 and `arm64-v8a` in the app Gradle configuration. These constraints make it a useful reference and candidate base, but not a guaranteed fit for every Android phone.
+
+The same README's older v2 model inventory identifies NLLB-Distilled-600M as non-commercial-use only. Do not assume the v3 model choices share that license or that the app's Apache code license covers the model weights. Obtain and inspect the exact license/model card for every selected artifact before bundling or distributing it.
+
+Inspected source files:
+- https://github.com/niedev/RTranslator/blob/v3.00/README.md
+- https://github.com/niedev/RTranslator/blob/v3.00/app/build.gradle
+- https://github.com/niedev/RTranslator/blob/v3.00/build.gradle
