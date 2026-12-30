@@ -22,35 +22,39 @@ class MozillaTranslationInstaller(private val context: Context) {
     companion object {
         private const val BASE_URL =
             "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/"
-        private const val EXPECTED_MODEL_BYTES = 31_561_787L
         private const val MAX_COMPRESSED_BYTES = 64L * 1024L * 1024L
         private const val MAX_UNCOMPRESSED_BYTES = 64L * 1024L * 1024L
 
         private data class PairSpec(
             val pair: String,
             val directory: String,
+            val modelBytes: Long,
             val modelSha256: String,
         )
 
         private val PAIRS = listOf(
             PairSpec(
                 "ar-en",
-                "models/ar-en/retrain_base-memory_X9fDxFreTOCslPKzb1CXTg/exported",
-                "7b7af0282dc5f4d8805b9a298c2fa828967e3f09ca10f1942ebeea0b2cfc12fa"
+                "models/ar-en/experiments-ar-v2.2-split-vocab-aug-nocase_FWFsHyk-SD-j-i9Z-rLj-w/exported",
+                42_992_955L,
+                "f3888b9db780da4d681aaf987adfcd6ea54f82dd14ed2594b2b7ac7d253b6290"
             ),
             PairSpec(
                 "en-ar",
-                "models/en-ar/retrain_base-memory_G3CmhwG_TZext3cys-udHg/exported",
-                "ae659d7045fc2e5d6ba50583586a5d94ee4358d92c019847e37b57a0e627faa8"
+                "models/en-ar/experiments-ar-v2.1-student_C4jFEo1gRkWiAvM13-4hcw/exported",
+                42_992_955L,
+                "988c78be70a37ae8a63eb8e8ecbef5fc6854522a6f3275a08e2c693e261f8518"
             ),
             PairSpec(
                 "fr-en",
                 "models/fr-en/retrain_hr_EFgIftH_RrCyzl5gjemVNg/exported",
+                31_561_787L,
                 "15f997bc0d13808b0b0fbd0786e684a3c8a52adcd8071844b76123fdacbf2b90"
             ),
             PairSpec(
                 "en-fr",
                 "models/en-fr/retrain_hr_NLIxDbE1TBGyOTI-zwZagw/exported",
+                31_561_787L,
                 "6322e296d4fecfe395a8d5723da4ec37ecbe6d7613bb1dfcf4b28e2a47498b68"
             )
         )
@@ -72,7 +76,7 @@ class MozillaTranslationInstaller(private val context: Context) {
         val model = File(dir, "model.$suffix.intgemm.alphas.bin")
         val vocab = File(dir, "vocab.$suffix.spm")
         val shortlist = File(dir, "lex.50.50.$suffix.s2t.bin")
-        val valid = model.isFile && model.length() == EXPECTED_MODEL_BYTES &&
+        val valid = model.isFile && model.length() == spec.modelBytes &&
             sha256(model) == spec.modelSha256 &&
             vocab.isFile && vocab.length() > 1_000L &&
             shortlist.isFile && shortlist.length() > 1_000L
@@ -118,7 +122,7 @@ class MozillaTranslationInstaller(private val context: Context) {
             }
 
             val stagedModel = File(staging, "model.$suffix.intgemm.alphas.bin")
-            check(stagedModel.length() == EXPECTED_MODEL_BYTES && sha256(stagedModel) == spec.modelSha256) {
+            check(stagedModel.length() == spec.modelBytes && sha256(stagedModel) == spec.modelSha256) {
                 "فشل التحقق من بصمة نموذج ${spec.pair}"
             }
             val destination = pairDirectory(spec.pair)
@@ -194,7 +198,7 @@ class MozillaTranslationInstaller(private val context: Context) {
                     output.fd.sync()
                     require(written > 1_000L) { "ملف ترجمة فارغ أو غير صالح" }
                     if (isModel) {
-                        require(written == EXPECTED_MODEL_BYTES) { "حجم نموذج ${pair.pair} غير مطابق" }
+                        require(written == pair.modelBytes) { "حجم نموذج ${pair.pair} غير مطابق" }
                         val actual = digest.digest().joinToString("") { "%02x".format(it) }
                         require(actual == pair.modelSha256) { "فشل SHA-256 لنموذج ${pair.pair}" }
                     }
