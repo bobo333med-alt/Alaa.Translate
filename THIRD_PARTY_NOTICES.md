@@ -26,12 +26,15 @@ This file records the components selected for the experimental Android build. It
 - Official model registry: https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/db/models.json
 - Mozilla model documentation: https://github.com/mozilla/translations
 
-## Offline speech synthesis candidates (not yet integrated)
+## Offline speech synthesis models
 
-- **Nabra-82M Arabic MSA TTS** — Apache License 2.0; sherpa-onnx Kokoro-compatible package. Source: https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx
-- **Piper French `fr_FR-upmc-medium-int8` voice** — CC BY-SA 4.0; retain attribution and share-alike terms from its bundled `MODEL_CARD`.
-- **Piper English `en_US-libritts_r-medium-int8` voice** — CC BY 4.0; retain attribution from its bundled `MODEL_CARD`.
-- **Nabra-82M model** — Apache License 2.0. These TTS models are validated but not yet integrated into the Android app.
+- **Nabra-82M Arabic MSA TTS** — Apache License 2.0; single MSA voice `af_msa`, speaker 0, 24 kHz; uses the sherpa-onnx Kokoro runtime. Model files are downloaded individually and SHA-256 verified. Source: https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx
+- **Piper French `fr_FR-upmc-medium-int8`** — CC BY-SA 4.0; two speakers, medium quality, 22.05 kHz. The archive model card is retained with the installed model. Dataset source: https://github.com/marytts/upmc-pierre-data
+- **Piper English `en_US-libritts_r-medium-int8`** — CC BY 4.0. The archive model card is retained with the installed model.
+- The French archive includes the eSpeak-NG data directory used by all three voices. eSpeak-NG is GPL-3.0-only and its full license is bundled with the app.
+- The three voices are downloaded after the user explicitly taps the install button; no model weights are bundled in the APK.
+
+
 
 ## Distribution notes
 
