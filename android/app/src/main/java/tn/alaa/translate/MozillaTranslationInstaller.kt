@@ -86,8 +86,8 @@ class MozillaTranslationInstaller(private val context: Context) {
 
     fun installAll(onProgress: (String, Long, Long) -> Unit): Int {
         val available = StatFs(context.filesDir.path).availableBytes
-        require(available >= 350L * 1024L * 1024L) {
-            "يلزم توفير 350 MB على الأقل لتثبيت نماذج الترجمة"
+        require(available >= 250L * 1024L * 1024L) {
+            "يلزم توفير 250 MB على الأقل لتثبيت نماذج الترجمة"
         }
         if (!root.exists() && !root.mkdirs()) error("تعذر إنشاء مجلد نماذج الترجمة")
 
