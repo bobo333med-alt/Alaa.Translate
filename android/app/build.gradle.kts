@@ -16,8 +16,8 @@ android {
         applicationId = "tn.alaa.translate"
         minSdk = 28
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
@@ -27,4 +27,30 @@ dependencies {
     implementation(project(":translate-kit"))
     implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v1.13.5")
     implementation("org.apache.commons:commons-compress:1.27.1")
+}
+
+val generatedLicenseAssets = layout.buildDirectory.dir("generated/thirdPartyAssets")
+android.sourceSets.getByName("main").assets.srcDir(generatedLicenseAssets)
+
+val copyThirdPartyNotices by tasks.registering(Copy::class) {
+    val repoRoot = rootProject.projectDir.parentFile
+    from(repoRoot.resolve("THIRD_PARTY_NOTICES.md")) {
+        rename { "THIRD_PARTY_NOTICES.md" }
+    }
+    from(rootProject.projectDir.resolve("third_party/translate-kit/LICENSE")) {
+        rename { "translate-kit-APACHE-2.0.txt" }
+    }
+    from(rootProject.projectDir.resolve("third_party/translate-kit/NOTICE")) {
+        rename { "translate-kit-NOTICE.txt" }
+    }
+    from(rootProject.projectDir.resolve("third_party/translate-kit/THIRD_PARTY_LICENSES.md")) {
+        rename { "translate-kit-THIRD_PARTY_LICENSES.md" }
+    }
+    from(rootProject.projectDir.resolve("third_party/translate-kit/third_party/translations/LICENSE")) {
+        rename { "mozilla-translations-MPL-2.0.txt" }
+    }
+    into(generatedLicenseAssets)
+}
+tasks.named("preBuild").configure {
+    dependsOn(copyThirdPartyNotices)
 }
