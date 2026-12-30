@@ -1,90 +1,268 @@
 package tn.alaa.translate
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
 import android.os.Bundle
 import android.view.Gravity
-import android.view.View
 import android.widget.ArrayAdapter
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
-    private fun label(text: String, size: Float = 16f, bold: Boolean = false) =
+    companion object {
+        private const val REQUEST_MICROPHONE = 4101
+        private const val SAMPLE_RATE = 16_000
+        private const val MAX_RECORDING_MS = 30_000L
+    }
+
+    private val worker = Executors.newSingleThreadExecutor()
+    private lateinit var installer: ModelInstaller
+    private lateinit var status: TextView
+    private lateinit var transcript: TextView
+    private lateinit var downloadButton: Button
+    private lateinit var recordButton: Button
+    private lateinit var stopButton: Button
+
+    @Volatile private var recording = false
+    private var recorder: AudioRecord? = null
+    private var recordingThread: Thread? = null
+    private val pcmLock = Any()
+    private var pcmOutput = ByteArrayOutputStream()
+
+    private fun text(value: String, size: Float = 16f, bold: Boolean = false) =
         TextView(this).apply {
-            this.text = text
+            text = value
             textSize = size
             gravity = Gravity.CENTER
             setPadding(14, 12, 14, 12)
             if (bold) setTypeface(null, android.graphics.Typeface.BOLD)
         }
 
-    private fun row(parent: LinearLayout, text: String, color: Int) {
-        parent.addView(label(text).apply { setTextColor(color) })
-    }
-
-    private fun runtimeAvailable(): Boolean = try {
-        Class.forName("com.k2fsa.sherpa.onnx.OfflineRecognizer")
-        true
-    } catch (_: Throwable) {
-        false
-    }
-
-    private fun buildScreen() {
-        val ink = 0xff263238.toInt()
-        val green = 0xff287a46.toInt()
-        val amber = 0xff9a6500.toInt()
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(20, 24, 20, 24)
+    private fun button(value: String, action: () -> Unit) =
+        Button(this).apply {
+            text = value
+            setOnClickListener { action() }
         }
-        root.addView(label("Alaa.Translate", 28f, true))
-        root.addView(label("مترجمك المحلي", 20f, true))
-        root.addView(label("نسخة Android التجريبية — مختبر المحرك المحلي", 13f))
 
-        val languages = listOf(
-            "العربية" to "ar", "Français" to "fr", "English" to "en",
-            "Deutsch" to "de", "Italiano" to "it", "Español" to "es"
+    private fun refreshModelState() {
+        val installed = installer.isInstalled()
+        status.text = if (installed) {
+            "✓ نموذج التعرف على الكلام مثبت. يمكن التسجيل دون إنترنت."
+        } else {
+            "النموذج غير مثبت. يلزم تنزيله مرة واحدة باتصال إنترنت، ثم يعمل التعرف محلياً."
+        }
+        downloadButton.isEnabled = !installed
+        recordButton.isEnabled = installed && !recording
+    }
+
+    private fun installModel() {
+        downloadButton.isEnabled = false
+        status.text = "جارٍ تنزيل النموذج الرسمي والتحقق من سلامته… حجمه نحو 279 MB."
+        worker.execute {
+            try {
+                installer.install { done, total ->
+                    val percent = if (total > 0) (done * 100 / total).toInt() else 0
+                    runOnUiThread { status.text = "تنزيل نموذج التعرف: $percent%" }
+                }
+                runOnUiThread {
+                    status.text = "تم تثبيت النموذج والتحقق منه. يمكنك الآن استخدام التعرف دون إنترنت."
+                    refreshModelState()
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    status.text = "تعذر تثبيت النموذج: ${e.message ?: "خطأ غير معروف"}"
+                    refreshModelState()
+                }
+            }
+        }
+    }
+
+    private fun startRecording() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MICROPHONE)
+            return
+        }
+        if (!installer.isInstalled()) {
+            status.text = "ثبّت نموذج التعرف أولاً."
+            return
+        }
+        val minBuffer = AudioRecord.getMinBufferSize(
+            SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
         )
-        fun languagePicker(): Spinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                languages.map { it.first })
+        if (minBuffer <= 0) {
+            status.text = "هذا الجهاز لا يدعم إعداد الصوت المطلوب."
+            return
         }
-        root.addView(label("لغة الإدخال"))
-        root.addView(languagePicker())
-        root.addView(label("لغة الإخراج"))
-        root.addView(languagePicker().apply { setSelection(1) })
+        val audio = try {
+            AudioRecord(
+                MediaRecorder.AudioSource.MIC,
+                SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                maxOf(minBuffer * 2, 8192)
+            )
+        } catch (e: Exception) {
+            status.text = "تعذر فتح الميكروفون: ${e.message}"
+            return
+        }
+        if (audio.state != AudioRecord.STATE_INITIALIZED) {
+            audio.release()
+            status.text = "فشل تهيئة الميكروفون."
+            return
+        }
 
-        root.addView(label("فحص مكونات التشغيل", 19f, true))
-        val runtimeOk = runtimeAvailable()
-        row(root,
-            if (runtimeOk) "✓ مكتبة sherpa-onnx موجودة داخل التطبيق"
-            else "✕ مكتبة sherpa-onnx غير متاحة في حزمة التطبيق",
-            if (runtimeOk) green else amber)
-        row(root, "✕ نموذج التعرف على الكلام (ASR): غير مثبت", amber)
-        row(root, "✕ نموذج الترجمة المحلي (MT): غير مثبت", amber)
-        row(root, "✕ صوت النطق المحلي (TTS): غير مثبت", amber)
+        synchronized(pcmLock) { pcmOutput = ByteArrayOutputStream() }
+        recorder = audio
+        recording = true
+        recordButton.isEnabled = false
+        stopButton.isEnabled = true
+        status.text = "جارٍ التسجيل… تحدث الآن. الحد الأقصى 30 ثانية."
+        audio.startRecording()
 
-        root.addView(label(
-            "حالة الترجمة دون إنترنت: غير مفعّلة\nلن يتم إرسال النص أو الصوت إلى الإنترنت تلقائياً.",
-            16f, true
-        ))
-        root.addView(label(
-            "هذه النسخة تفحص وجود مكتبة التشغيل فقط. لا تعتبر الترجمة أو الميكروفون أو النطق جاهزاً قبل تثبيت النماذج وربطها واختبارها على الهاتف.",
-            13f
-        ))
-        root.addView(label(
-            "الخطوة التالية: إضافة حزم نماذج موثقة الترخيص واللغة، ثم ربط ASR → MT → TTS واختبارها دون اتصال.",
-            13f
-        ))
-        setContentView(ScrollView(this).apply { addView(root) })
+        recordingThread = Thread {
+            val buffer = ShortArray(4096)
+            val startedAt = System.currentTimeMillis()
+            try {
+                while (recording && System.currentTimeMillis() - startedAt < MAX_RECORDING_MS) {
+                    val count = audio.read(buffer, 0, buffer.size)
+                    if (count > 0) {
+                        synchronized(pcmLock) {
+                            for (i in 0 until count) {
+                                val sample = buffer[i].toInt()
+                                pcmOutput.write(sample and 0xff)
+                                pcmOutput.write((sample shr 8) and 0xff)
+                            }
+                        }
+                    } else if (count < 0) {
+                        throw IllegalStateException("تعذرت قراءة الصوت من الميكروفون")
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread { status.text = "خطأ في التسجيل: ${e.message}" }
+            } finally {
+                recording = false
+                try {
+                    if (audio.recordingState == AudioRecord.RECORDSTATE_RECORDING) audio.stop()
+                } catch (_: Exception) { }
+                audio.release()
+                recorder = null
+                val captured = synchronized(pcmLock) { pcmOutput.toByteArray() }
+                runOnUiThread {
+                    stopButton.isEnabled = false
+                    recordButton.isEnabled = installer.isInstalled()
+                    if (captured.size < 8_000) {
+                        status.text = "التسجيل قصير جداً. حاول مرة أخرى."
+                    } else {
+                        status.text = "تم التسجيل. جارٍ تحويل الصوت إلى نص محلياً…"
+                        runRecognition(captured)
+                    }
+                }
+            }
+        }.apply { name = "AlaaAudioCapture"; start() }
+    }
+
+    private fun stopRecording() {
+        recording = false
+        stopButton.isEnabled = false
+        status.text = "جارٍ إنهاء التسجيل…"
+    }
+
+    private fun runRecognition(pcm: ByteArray) {
+        recordButton.isEnabled = false
+        worker.execute {
+            try {
+                val result = OfflineAsrEngine(installer.modelDirectory())
+                    .transcribePcm16Mono(pcm, SAMPLE_RATE)
+                runOnUiThread {
+                    transcript.text = if (result.isBlank()) "لم يتم التعرف على كلام واضح." else result
+                    status.text = "اكتمل التعرف على الكلام محلياً. لم يتم إرسال الصوت إلى خادم."
+                    recordButton.isEnabled = installer.isInstalled()
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    status.text = "فشل التعرف المحلي: ${e.message ?: "خطأ غير معروف"}"
+                    recordButton.isEnabled = installer.isInstalled()
+                }
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        buildScreen()
+        installer = ModelInstaller(this)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(18, 22, 18, 22)
+        }
+        root.addView(text("Alaa.Translate", 28f, true))
+        root.addView(text("مترجمك المحلي", 21f, true))
+        root.addView(text("مختبر الترجمة دون إنترنت — نسخة تجريبية", 13f))
+
+        val languages = listOf("العربية" to "ar", "Français" to "fr", "English" to "en")
+        fun languagePicker(): Spinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                languages.map { it.first }
+            )
+        }
+        root.addView(text("لغة الكلام"))
+        root.addView(languagePicker())
+
+        root.addView(text("1 — نموذج التعرف على الكلام", 19f, true))
+        root.addView(text("نموذج متعدد اللغات مفتوح المصدر، حجمه بعد فك الضغط نحو 350 MB. يحتاج تنزيله مرة واحدة، ثم يعمل محلياً."))
+        downloadButton = button("تنزيل نموذج التعرف والتحقق منه", ::installModel)
+        root.addView(downloadButton)
+        status = text("جارٍ فحص ملفات النموذج…", 14f)
+        root.addView(status)
+
+        root.addView(text("2 — تحويل الكلام إلى نص دون إنترنت", 19f, true))
+        recordButton = button("بدء التسجيل (حتى 30 ثانية)", ::startRecording)
+        stopButton = button("إيقاف التسجيل والتعرف", ::stopRecording).apply { isEnabled = false }
+        root.addView(recordButton)
+        root.addView(stopButton)
+        root.addView(text("النص المتعرف عليه", 18f, true))
+        transcript = text("ستظهر نتيجة التعرف هنا.", 17f)
+        root.addView(transcript)
+
+        root.addView(text(
+            "مهم: هذه المرحلة تنفذ التعرف على الكلام محلياً فقط (ASR). الترجمة النصية المحلية والنطق الصوتي المحلي سيضافان بعد اختيار نماذج مناسبة واختبارها. لا يوجد تحويل سحابي احتياطي.",
+            13f
+        ))
+        setContentView(ScrollView(this).apply { addView(root) })
+        refreshModelState()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_MICROPHONE) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                startRecording()
+            } else {
+                status.text = "لم تمنح إذن الميكروفون؛ لم يبدأ التسجيل."
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        recording = false
+        try { recorder?.stop() } catch (_: Exception) { }
+        recorder?.release()
+        recorder = null
+        worker.shutdown()
+        super.onDestroy()
     }
 }
