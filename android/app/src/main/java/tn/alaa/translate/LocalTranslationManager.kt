@@ -29,16 +29,30 @@ class LocalTranslationManager(
 
     fun translate(source: String, target: String, input: String): String {
         require(input.isNotBlank()) { "اكتب النص الذي تريد ترجمته" }
-        require(source in setOf("ar", "en", "fr") && target in setOf("ar", "en", "fr")) {
+        require(source in setOf("auto", "ar", "en", "fr") && target in setOf("ar", "en", "fr")) {
             "هذه النسخة التجريبية تدعم العربية والإنجليزية والفرنسية فقط"
         }
-        if (source == target) return input
         ensureInitialized()
+        val resolvedSource = if (source == "auto") {
+            val detected = TranslateKit.detectLanguage(input)
+            require(detected.confidence >= 0.55f) {
+                "لم أتمكن من تحديد لغة النص بثقة كافية؛ اختر لغة المصدر يدوياً."
+            }
+            when (detected.language.lowercase().substringBefore("-")) {
+                "ar", "ara" -> "ar"
+                "en", "eng" -> "en"
+                "fr", "fra", "fre" -> "fr"
+                else -> throw IllegalArgumentException(
+                    "اكتُشفت لغة غير مدعومة حالياً: ${detected.language}"
+                )
+            }
+        } else source
+        if (resolvedSource == target) return input
 
-        return if (source == "en" || target == "en") {
-            translateDirection(source, target, input)
+        return if (resolvedSource == "en" || target == "en") {
+            translateDirection(resolvedSource, target, input)
         } else {
-            val english = translateDirection(source, "en", input)
+            val english = translateDirection(resolvedSource, "en", input)
             translateDirection("en", target, english)
         }
     }
