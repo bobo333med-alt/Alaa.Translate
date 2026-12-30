@@ -28,8 +28,9 @@ The download permission is limited in product behavior to the explicit model-ins
 ## Still incomplete
 
 - This ASR path is a first working integration candidate, not yet verified on a physical phone. A GitHub APK build proves compilation and packaging only.
-- No end-to-end Arabic/French/English translation model is integrated into the Android app yet.
-- No local TTS voice is installed or connected yet.
+- Local text translation is integrated using four Mozilla Bergamot pairs: Arabic↔English and French↔English. Arabic↔French uses an English pivot. This is a prototype limited to Arabic, English, and French.
+- Local TTS engines are integrated for Arabic MSA (Nabra/Kokoro), French (Piper UPMC VITS), and English (Piper LibriTTS-R VITS). The user must explicitly download the voice files; their SHA-256 checksums are pinned in `OfflineTtsInstaller.kt`.
+- The TTS playback path uses sherpa-onnx `OfflineTts` and Android `AudioTrack`. It has not yet passed a real-device inference/playback test.
 - No streaming, live two-way interpreter pipeline is implemented yet.
 - Battery, latency, peak RAM, heat, and recognition quality have not yet been measured on the user's actual Android device.
 
@@ -39,9 +40,9 @@ The download permission is limited in product behavior to the explicit model-ins
 2. Install on a physical ARM64 phone and download the model over a stable Wi-Fi connection.
 3. Test Arabic MSA, Tunisian Arabic, French, and English sample recordings, and record WER/qualitative error notes.
 4. Measure model load time, inference real-time factor, RAM, battery, and thermal behavior.
-5. Select an MT model only after exact Android compatibility, language coverage, size, and license are verified.
-6. Select separate TTS voice artifacts and review each voice license.
-7. Keep local mode network-silent after model installation. No Groq/OpenRouter fallback is allowed.
+5. Test local text translation quality for Arabic, French, and English, including the Arabic↔French pivot path.
+6. Install the three TTS voices on a physical phone and test Arabic MSA, French, and English playback; measure RAM, latency, and audio quality.
+7. Keep inference local after model installation. No Groq/OpenRouter fallback is allowed.
 
 ## Official references
 
