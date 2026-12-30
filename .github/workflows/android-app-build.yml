@@ -72,6 +72,8 @@ jobs:
           "$AAPT" dump permissions "$APK" | grep -q "android.permission.INTERNET"
           "$AAPT" dump permissions "$APK" | grep -q "android.permission.RECORD_AUDIO"
           for LICENSE in \
+            "assets/licenses/Alaa.Translate-GPL-3.0.txt" \
+            "assets/licenses/espeak-ng-GPL-3.0.txt" \
             "assets/licenses/THIRD_PARTY_NOTICES.md" \
             "assets/licenses/translate-kit-APACHE-2.0.txt" \
             "assets/licenses/translate-kit-NOTICE.txt" \
