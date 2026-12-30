@@ -58,7 +58,7 @@ jobs:
         run: android/third_party/translate-kit/scripts/apply-engine-patches.sh
       - name: Build Alaa.Translate APK
         working-directory: android
-        run: gradle --no-daemon assembleDebug -PtestAbi=arm64-v8a
+        run: gradle --no-daemon assembleDebug -PtestAbi=arm64-v8a -PVERSION_NAME=0.1.0
       - name: Verify APK
         run: |
           set -euo pipefail
