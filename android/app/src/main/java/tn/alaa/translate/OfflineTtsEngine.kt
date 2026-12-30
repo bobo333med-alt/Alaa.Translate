@@ -26,8 +26,7 @@ class OfflineTtsEngine(private val installer: OfflineTtsInstaller) {
                     model = File(directory, "model.int8.onnx").absolutePath,
                     voices = File(directory, "voices.bin").absolutePath,
                     tokens = File(directory, "tokens.txt").absolutePath,
-                    dataDir = espeak,
-                    lang = "ar"
+                    dataDir = espeak
                 ),
                 numThreads = 2,
                 debug = false,
