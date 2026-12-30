@@ -18,12 +18,12 @@ import java.security.MessageDigest
  */
 class ModelInstaller(private val context: Context) {
     companion object {
-        const val MODEL_DIR = "sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12"
+        const val MODEL_DIR = "sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-int8-2026-02-05"
         private const val ARCHIVE_NAME = "$MODEL_DIR.tar.bz2"
         private const val MODEL_URL =
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$ARCHIVE_NAME"
         private const val ARCHIVE_SHA256 =
-            "cdcd0559c7c73efed54209a926e321afc914d046c5fdbf3665f00dc78180e5ed"
+            "951b32409aade32bd525310bb39e9666773ba3fc611a39e817f620936d76c631"
         private const val MAX_ARCHIVE_BYTES = 350L * 1024L * 1024L
         private const val MAX_MODEL_BYTES = 500L * 1024L * 1024L
     }
