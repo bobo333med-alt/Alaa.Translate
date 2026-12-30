@@ -25,7 +25,29 @@ jobs:
             echo "SHA256 $(sha256sum "$TMP/$name" | awk '{print $1}')"
             echo "BYTES $(stat -c '%s' "$TMP/$name")"
             echo "CONTENTS"
-            tar -tjf "$TMP/$name" | sed -n '1,40p'
+            tar -tjf "$TMP/$name" | grep -E '(^|/)(MODEL_CARD|LICENSE|COPYING|model.onnx|tokens.txt|lexicon.txt)
+          done
+      - name: Download and inspect Nabra Arabic TTS model
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx/resolve/main"
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP"' EXIT
+          for name in model.int8.onnx tokens.txt voices.bin; do
+            echo "Downloading $name"
+            curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$BASE/$name?download=true" -o "$TMP/$name"
+            echo "SHA256 $(sha256sum "$TMP/$name" | awk '{print $1}')"
+            echo "BYTES $(stat -c '%s' "$TMP/$name")"
+          done
+ || true
+            if [[ "$name" == *"siwis"* ]]; then
+              echo "FRENCH MODEL CARD"
+              tar -xOf "$TMP/$name" "vits-piper-fr_FR-siwis-medium-int8/MODEL_CARD" | sed -n '1,100p'
+            elif [[ "$name" == *"lessac"* ]]; then
+              echo "ENGLISH MODEL CARD"
+              tar -xOf "$TMP/$name" "vits-piper-en_US-lessac-medium-int8/MODEL_CARD" | sed -n '1,100p'
+            fi
           done
       - name: Download and inspect Nabra Arabic TTS model
         shell: bash
