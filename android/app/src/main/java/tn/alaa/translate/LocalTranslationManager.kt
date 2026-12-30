@@ -4,6 +4,7 @@ import android.content.Context
 import io.github.marcosholgado.translatekit.ModelSpec
 import io.github.marcosholgado.translatekit.TranslateKit
 import io.github.marcosholgado.translatekit.TranslationModel
+import java.io.File
 
 /**
  * Local-only text translation. Arabic/French translation pivots through
@@ -54,9 +55,9 @@ class LocalTranslationManager(
                 ModelSpec(
                     sourceLang = source,
                     targetLang = target,
-                    modelPath = FilePath(dir, "model.$suffix.intgemm.alphas.bin"),
-                    vocabPaths = listOf(FilePath(dir, "vocab.$suffix.spm")),
-                    shortlistPath = FilePath(dir, "lex.50.50.$suffix.s2t.bin"),
+                    modelPath = pathOf(dir, "model.$suffix.intgemm.alphas.bin"),
+                    vocabPaths = listOf(pathOf(dir, "vocab.$suffix.spm")),
+                    shortlistPath = pathOf(dir, "lex.50.50.$suffix.s2t.bin"),
                     configYaml = null,
                     numWorkers = 1
                 )
@@ -70,6 +71,6 @@ class LocalTranslationManager(
         loaded.clear()
     }
 
-    private fun FilePath(directory: java.io.File, name: String): String =
-        java.io.File(directory, name).absolutePath
+    private fun pathOf(directory: File, name: String): String =
+        File(directory, name).absolutePath
 }
