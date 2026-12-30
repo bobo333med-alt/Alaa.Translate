@@ -16,7 +16,11 @@ android {
         applicationId = "tn.alaa.translate"
         minSdk = 28
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
+}
+dependencies {
+    // Native Android ASR/TTS runtime. Models are deliberately not bundled yet.
+    implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v1.13.5")
 }
