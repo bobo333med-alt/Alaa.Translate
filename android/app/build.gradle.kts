@@ -16,12 +16,15 @@ android {
         applicationId = "tn.alaa.translate"
         minSdk = 28
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
     }
 }
 dependencies {
-    // Native Android ASR/TTS runtime. Models are deliberately not bundled yet.
+    implementation(project(":translate-kit"))
     implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v1.13.5")
     implementation("org.apache.commons:commons-compress:1.27.1")
 }
