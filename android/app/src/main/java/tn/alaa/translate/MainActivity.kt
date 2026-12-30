@@ -141,6 +141,16 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun translateRecognizedText() {
+        val recognized = transcript.text.toString().trim()
+        if (recognized.isBlank() || recognized == "ستظهر نتيجة التعرف هنا." || recognized == "لم يتم التعرف على كلام واضح.") {
+            translationStatus.text = "لا يوجد نص متعرف عليه لترجمته."
+            return
+        }
+        translationInput.setText(recognized)
+        translateTypedText()
+    }
+
     private fun translateTypedText() {
         val input = translationInput.text.toString().trim()
         if (input.isEmpty()) {
@@ -286,7 +296,7 @@ class MainActivity : Activity() {
 
     private fun addTranslationSection(root: LinearLayout) {
         root.addView(text("3 — الترجمة النصية المحلية", 20f, true))
-        root.addView(text("المرحلة التجريبية تدعم العربية والإنجليزية والفرنسية. الترجمة بين العربية والفرنسية تمر عبر الإنجليزية، وكلها تتم على الهاتف.", 14f))
+        root.addView(text("النسخة التجريبية تدعم العربية الفصحى والإنجليزية والفرنسية. الترجمة بين العربية والفرنسية تمر عبر الإنجليزية؛ جودة اللهجة التونسية غير مضمونة.", 14f))
 
         sourceSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, LANGUAGE_NAMES)
@@ -304,6 +314,7 @@ class MainActivity : Activity() {
         translationInput = EditText(this).apply {
             hint = "اكتب النص الذي تريد ترجمته"
             minLines = 3
+            textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG
             gravity = Gravity.TOP or Gravity.START
             setPadding(14, 14, 14, 14)
         }
@@ -316,6 +327,7 @@ class MainActivity : Activity() {
         root.addView(translateButton)
         root.addView(text("النتيجة", 17f, true))
         translationOutput = text("ستظهر الترجمة هنا.", 17f)
+        translationOutput.textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG
         translationOutput.gravity = Gravity.CENTER_VERTICAL or Gravity.START
         root.addView(translationOutput)
     }
@@ -328,6 +340,7 @@ class MainActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(18, 22, 18, 22)
         }
@@ -336,7 +349,7 @@ class MainActivity : Activity() {
         root.addView(text("مختبر الترجمة دون إنترنت — نسخة تجريبية", 13f))
 
         root.addView(text("التعرف متعدد اللغات", 17f, true))
-        root.addView(text("النموذج يتعرف تلقائياً على اللغة من الصوت. يشمل العربية الفصحى ولهجات منها التونسية، لكن دقة اللهجة التونسية ستُقاس بالتجربة الفعلية.", 14f))
+        root.addView(text("النموذج متعدد اللغات ويتعرف تلقائياً على اللغة من الصوت. دعم العربية متاح، لكن دقة اللهجة التونسية لم تُثبت بعد وستُختبر على الهاتف.", 14f))
 
         root.addView(text("1 — نموذج التعرف على الكلام", 19f, true))
         root.addView(text("نموذج متعدد اللغات مفتوح المصدر، حجمه بعد فك الضغط نحو 350 MB. يحتاج تنزيله مرة واحدة، ثم يعمل محلياً."))
@@ -353,6 +366,7 @@ class MainActivity : Activity() {
         root.addView(text("النص المتعرف عليه", 18f, true))
         transcript = text("ستظهر نتيجة التعرف هنا.", 17f)
         root.addView(transcript)
+        root.addView(button("ترجمة النص المتعرف عليه", ::translateRecognizedText))
 
         addTranslationSection(root)
 
