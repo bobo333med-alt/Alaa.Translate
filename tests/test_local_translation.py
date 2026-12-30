@@ -1,0 +1,56 @@
+import sys
+import types
+
+import pytest
+
+from local_engine import translation
+
+
+class FakeTranslation:
+    def translate(self, text):
+        return "translated:" + text
+
+
+class FakeLanguage:
+    def __init__(self, code, name):
+        self.code = code
+        self.name = name
+
+    def get_translation(self, target):
+        if self.code == "en" and target.code == "fr":
+            return FakeTranslation()
+        return None
+
+
+def install_fake_argos(monkeypatch):
+    source = FakeLanguage("en", "English")
+    target = FakeLanguage("fr", "French")
+    translate_module = types.ModuleType("argostranslate.translate")
+    translate_module.get_installed_languages = lambda: [source, target]
+    package_module = types.ModuleType("argostranslate.package")
+    root_module = types.ModuleType("argostranslate")
+    root_module.translate = translate_module
+    root_module.package = package_module
+    monkeypatch.setitem(sys.modules, "argostranslate", root_module)
+    monkeypatch.setitem(sys.modules, "argostranslate.translate", translate_module)
+    monkeypatch.setitem(sys.modules, "argostranslate.package", package_module)
+
+
+def test_local_translation_uses_installed_pair(monkeypatch):
+    install_fake_argos(monkeypatch)
+    assert translation.translate_text("hello", "en", "fr") == "translated:hello"
+
+
+def test_same_language_returns_original_without_model(monkeypatch):
+    assert translation.translate_text("مرحبا", "ar", "ar") == "مرحبا"
+
+
+def test_empty_text_is_rejected():
+    with pytest.raises(ValueError):
+        translation.translate_text("  ", "en", "fr")
+
+
+def test_missing_pair_is_explicit(monkeypatch):
+    install_fake_argos(monkeypatch)
+    with pytest.raises(translation.LocalTranslationUnavailable):
+        translation.translate_text("hello", "fr", "en")
