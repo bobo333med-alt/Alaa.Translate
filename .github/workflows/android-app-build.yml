@@ -47,6 +47,16 @@ jobs:
           set -euo pipefail
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
+          echo "APK contents:"
+          unzip -l "$APK" | grep -E "classes[0-9]*\.dex|lib/[^/]+/.*\.so" || true
+          if ! unzip -l "$APK" | grep -q "lib/arm64-v8a/.*\.so"; then
+            echo "ERROR: no arm64 native runtime library found in APK"
+            exit 1
+          fi
+          if ! unzip -p "$APK" classes.dex | strings | grep -q "com/k2fsa/sherpa/onnx"; then
+            echo "ERROR: sherpa-onnx Java/Kotlin classes not found in APK"
+            exit 1
+          fi
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:
