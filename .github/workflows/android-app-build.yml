@@ -4,11 +4,6 @@ on:
     branches: [local-engine-lab]
     paths:
       - "android/**"
-      - ".github/workflows/android-app-build.yml"
-  pull_request:
-    paths:
-      - "android/**"
-      - ".github/workflows/android-app-build.yml"
   workflow_dispatch:
 permissions:
   contents: read
