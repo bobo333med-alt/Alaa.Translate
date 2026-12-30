@@ -23,4 +23,5 @@ android {
 dependencies {
     // Native Android ASR/TTS runtime. Models are deliberately not bundled yet.
     implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v1.13.5")
+    implementation("org.apache.commons:commons-compress:1.27.1")
 }
