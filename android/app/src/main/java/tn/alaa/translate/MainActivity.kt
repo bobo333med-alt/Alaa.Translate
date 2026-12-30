@@ -24,8 +24,8 @@ class MainActivity : Activity() {
         private const val REQUEST_MICROPHONE = 4101
         private const val SAMPLE_RATE = 16_000
         private const val MAX_RECORDING_MS = 30_000L
-        private val LANGUAGE_CODES = listOf("ar", "en", "fr")
-        private val LANGUAGE_NAMES = listOf("العربية", "English", "Français")
+        private val LANGUAGE_CODES = listOf("auto", "ar", "en", "fr")
+        private val LANGUAGE_NAMES = listOf("تلقائي", "العربية", "English", "Français")
     }
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -296,7 +296,7 @@ class MainActivity : Activity() {
 
     private fun addTranslationSection(root: LinearLayout) {
         root.addView(text("3 — الترجمة النصية المحلية", 20f, true))
-        root.addView(text("النسخة التجريبية تدعم العربية الفصحى والإنجليزية والفرنسية. الترجمة بين العربية والفرنسية تمر عبر الإنجليزية؛ جودة اللهجة التونسية غير مضمونة.", 14f))
+        root.addView(text("يمكن تحديد لغة المصدر تلقائياً أو يدوياً. تدعم هذه النسخة العربية الفصحى والإنجليزية والفرنسية؛ جودة اللهجة التونسية غير مضمونة.", 14f))
 
         sourceSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, LANGUAGE_NAMES)
@@ -304,7 +304,7 @@ class MainActivity : Activity() {
         }
         targetSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, LANGUAGE_NAMES)
-            setSelection(1)
+            setSelection(2)
         }
         root.addView(text("من اللغة", 15f, true))
         root.addView(sourceSpinner, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
