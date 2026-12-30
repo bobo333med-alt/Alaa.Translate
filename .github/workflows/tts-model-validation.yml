@@ -25,7 +25,7 @@ jobs:
             echo "SHA256 $(sha256sum "$TMP/$name" | awk '{print $1}')"
             echo "BYTES $(stat -c '%s' "$TMP/$name")"
             echo "IMPORTANT FILES"
-            tar -tjf "$TMP/$name" | awk '/MODEL_CARD|LICENSE|COPYING|model.onnx|tokens.txt|lexicon.txt/'
+            tar -tjf "$TMP/$name" | awk '/onnx|MODEL_CARD|LICENSE|COPYING|tokens.txt|lexicon.txt/'
             if [[ "$name" == *"upmc"* ]]; then
               echo "FRENCH MODEL CARD"
               tar -xOf "$TMP/$name" "vits-piper-fr_FR-upmc-medium-int8/MODEL_CARD" | sed -n '1,100p'
