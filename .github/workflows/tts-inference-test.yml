@@ -1,0 +1,90 @@
+name: Offline TTS inference validation
+on:
+  push:
+    branches: [local-engine-lab]
+    paths:
+      - ".github/workflows/tts-inference-test.yml"
+      - "android/app/src/main/java/tn/alaa/translate/OfflineTtsEngine.kt"
+      - "android/app/src/main/java/tn/alaa/translate/OfflineTtsInstaller.kt"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthesize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned sherpa-onnx runtime
+        run: python -m pip install --no-cache-dir sherpa-onnx==1.13.5
+      - name: Download, verify, and synthesize with all three offline voices
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models"
+          HF="https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx/resolve/main"
+          mkdir -p models/fr models/en models/ar
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$BASE/vits-piper-fr_FR-upmc-medium-int8.tar.bz2" -o /tmp/fr.tar.bz2
+          echo "ec4930dd3778e19e6ea2bc0d16c5a50a82f428ba7ee43dceab1df7efbaf9f1d3  /tmp/fr.tar.bz2" | sha256sum -c -
+          tar -xjf /tmp/fr.tar.bz2 -C /tmp
+          cp "/tmp/vits-piper-fr_FR-upmc-medium-int8/fr_FR-upmc-medium.onnx" models/fr/
+          cp "/tmp/vits-piper-fr_FR-upmc-medium-int8/tokens.txt" models/fr/
+          cp "/tmp/vits-piper-fr_FR-upmc-medium-int8/espeak-ng-data/"* -r models/espeak-ng-data/
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$BASE/vits-piper-en_US-libritts_r-medium-int8.tar.bz2" -o /tmp/en.tar.bz2
+          echo "7e4552e239988f4896872822b56e99e0e9e00958164e3f6bdf5ee14391fbe829  /tmp/en.tar.bz2" | sha256sum -c -
+          tar -xjf /tmp/en.tar.bz2 -C /tmp
+          cp "/tmp/vits-piper-en_US-libritts_r-medium-int8/en_US-libritts_r-medium.onnx" models/en/
+          cp "/tmp/vits-piper-en_US-libritts_r-medium-int8/tokens.txt" models/en/
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$HF/model.int8.onnx?download=true" -o models/ar/model.int8.onnx
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$HF/tokens.txt?download=true" -o models/ar/tokens.txt
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$HF/voices.bin?download=true" -o models/ar/voices.bin
+          echo "c7d97415185e473be829a35d8db1c33f5a93a8dca2469c27d1a79afc97379aad  models/ar/model.int8.onnx" | sha256sum -c -
+          echo "edfe98c9dd03d52ed8bd8d3cd906e32983cccd4e53b3ebc38f0bd4911276549d  models/ar/tokens.txt" | sha256sum -c -
+          echo "129d447a7c9bdce1d5b6cb5ecb789bbfd9f427b7775131a97dfa5638583b3b92  models/ar/voices.bin" | sha256sum -c -
+          python - <<'PY'
+          import sherpa_onnx
+          from pathlib import Path
+
+          root = Path("models")
+          espeak = str(root / "espeak-ng-data")
+          tests = [
+              ("fr", "Bonjour, ceci est un test de synthèse vocale hors ligne."),
+              ("en", "Hello, this is an offline speech synthesis test."),
+              ("ar", "السلام عليكم، هذا اختبار للنطق الصوتي دون إنترنت."),
+          ]
+
+          for language, sample in tests:
+              directory = root / language
+              if language == "ar":
+                  model = sherpa_onnx.OfflineTtsModelConfig(
+                      kokoro=sherpa_onnx.OfflineTtsKokoroModelConfig(
+                          model=str(directory / "model.int8.onnx"),
+                          voices=str(directory / "voices.bin"),
+                          tokens=str(directory / "tokens.txt"),
+                          data_dir=espeak,
+                      ),
+                      num_threads=2,
+                      provider="cpu",
+                  )
+              else:
+                  filename = "fr_FR-upmc-medium.onnx" if language == "fr" else "en_US-libritts_r-medium.onnx"
+                  model = sherpa_onnx.OfflineTtsModelConfig(
+                      vits=sherpa_onnx.OfflineTtsVitsModelConfig(
+                          model=str(directory / filename),
+                          tokens=str(directory / "tokens.txt"),
+                          data_dir=espeak,
+                      ),
+                      num_threads=2,
+                      provider="cpu",
+                  )
+              tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=model))
+              try:
+                  audio = tts.generate(sample, sid=0, speed=1.0)
+                  assert len(audio.samples) > 1000, f"{language}: empty audio"
+                  assert 8000 <= audio.sample_rate <= 48000, f"{language}: invalid sample rate"
+                  print(f"PASS {language}: {len(audio.samples)} samples at {audio.sample_rate} Hz")
+              finally:
+                  del tts
+          PY
