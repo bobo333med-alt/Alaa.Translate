@@ -8,4 +8,5 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "AlaaTranslate"
-include(":app")
+include(":app", ":translate-kit")
+project(":translate-kit").projectDir = file("third_party/translate-kit/android/translate-kit")
