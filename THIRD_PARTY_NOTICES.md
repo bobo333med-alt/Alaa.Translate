@@ -29,7 +29,9 @@ This file records the components selected for the experimental Android build. It
 ## Offline speech synthesis candidates (not yet integrated)
 
 - **Nabra-82M Arabic MSA TTS** — Apache License 2.0; sherpa-onnx Kokoro-compatible package. Source: https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx
-- **Piper French `fr_FR-siwis-medium` and English `en_US-lessac-medium` voices** — retain the license and attribution in each bundled `MODEL_CARD`; assets are validated separately before integration.
+- **Piper French `fr_FR-upmc-medium-int8` voice** — CC BY-SA 4.0; retain attribution and share-alike terms from its bundled `MODEL_CARD`.
+- **Piper English `en_US-libritts_r-medium-int8` voice** — CC BY 4.0; retain attribution from its bundled `MODEL_CARD`.
+- **Nabra-82M model** — Apache License 2.0. These TTS models are validated but not yet integrated into the Android app.
 
 ## Distribution notes
 
