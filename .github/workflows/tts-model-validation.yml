@@ -1,0 +1,42 @@
+name: Offline TTS model validation
+on:
+  push:
+    branches: [local-engine-lab]
+    paths:
+      - ".github/workflows/tts-model-validation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download and inspect sherpa-onnx TTS assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models"
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP"' EXIT
+          for name in espeak-ng-data.tar.bz2 vits-piper-fr_FR-siwis-medium-int8.tar.bz2 vits-piper-en_US-lessac-medium-int8.tar.bz2; do
+            echo "Downloading $name"
+            curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$BASE/$name" -o "$TMP/$name"
+            echo "SHA256 $(sha256sum "$TMP/$name" | awk '{print $1}')"
+            echo "BYTES $(stat -c '%s' "$TMP/$name")"
+            echo "CONTENTS"
+            tar -tjf "$TMP/$name" | head -40 || true
+          done
+      - name: Download and inspect Nabra Arabic TTS model
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx/resolve/main"
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP"' EXIT
+          for name in model.int8.onnx tokens.txt voices.bin LICENSE; do
+            echo "Downloading $name"
+            curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$BASE/$name?download=true" -o "$TMP/$name"
+            echo "SHA256 $(sha256sum "$TMP/$name" | awk '{print $1}')"
+            echo "BYTES $(stat -c '%s' "$TMP/$name")"
+          done
