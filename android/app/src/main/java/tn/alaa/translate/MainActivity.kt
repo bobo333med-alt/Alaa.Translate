@@ -32,6 +32,10 @@ class MainActivity : Activity() {
     private lateinit var installer: ModelInstaller
     private lateinit var translationInstaller: MozillaTranslationInstaller
     private lateinit var translationManager: LocalTranslationManager
+    private lateinit var ttsInstaller: OfflineTtsInstaller
+    private lateinit var ttsStatus: TextView
+    private lateinit var ttsDownloadButton: Button
+    private lateinit var ttsSpeakButton: Button
     private lateinit var status: TextView
     private lateinit var transcript: TextView
     private lateinit var downloadButton: Button
@@ -151,6 +155,83 @@ class MainActivity : Activity() {
         translateTypedText()
     }
 
+    private fun refreshTtsState() {
+        ttsDownloadButton.isEnabled = false
+        ttsSpeakButton.isEnabled = false
+        ttsStatus.text = "جارٍ فحص أصوات النطق المحلية…"
+        worker.execute {
+            val installed = try { ttsInstaller.isInstalledAll() } catch (_: Exception) { false }
+            runOnUiThread {
+                ttsStatus.text = if (installed) {
+                    "✓ أصوات العربية والفرنسية والإنجليزية مثبتة. النطق يعمل دون إنترنت."
+                } else {
+                    "أصوات النطق غير مثبتة. التنزيل مرة واحدة؛ الحجم بعد التثبيت نحو 145 MB."
+                }
+                ttsDownloadButton.isEnabled = !installed
+                ttsSpeakButton.isEnabled = installed
+            }
+        }
+    }
+
+    private fun installTtsModels() {
+        ttsDownloadButton.isEnabled = false
+        ttsSpeakButton.isEnabled = false
+        ttsStatus.text = "جارٍ تنزيل أصوات النطق والتحقق من بصماتها…"
+        worker.execute {
+            try {
+                ttsInstaller.install { name, done, total ->
+                    val percent = if (total > 0) (done * 100 / total).toInt() else 0
+                    runOnUiThread { ttsStatus.text = "تنزيل $name: $percent%" }
+                }
+                runOnUiThread {
+                    ttsStatus.text = "اكتمل تثبيت أصوات العربية والفرنسية والإنجليزية والتحقق منها."
+                    refreshTtsState()
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    ttsStatus.text = "تعذر تثبيت أصوات النطق: ${e.message ?: "خطأ غير معروف"}"
+                    refreshTtsState()
+                }
+            }
+        }
+    }
+
+    private fun speakTranslation() {
+        val value = translationOutput.text.toString().trim()
+        if (value.isBlank() || value == "ستظهر الترجمة هنا.") {
+            ttsStatus.text = "ترجم النص أولاً حتى يمكن نطق النتيجة."
+            return
+        }
+        val language = listOf("ar", "en", "fr")[targetSpinner.selectedItemPosition]
+        ttsSpeakButton.isEnabled = false
+        ttsStatus.text = "جارٍ توليد الصوت محلياً…"
+        worker.execute {
+            try {
+                OfflineTtsEngine(ttsInstaller).speak(value, language)
+                runOnUiThread {
+                    ttsStatus.text = "اكتمل النطق محلياً. لم يُرسل النص إلى أي خادم."
+                    ttsSpeakButton.isEnabled = ttsInstaller.isInstalledAll()
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    ttsStatus.text = "تعذر نطق النص: ${e.message ?: "خطأ غير معروف"}"
+                    ttsSpeakButton.isEnabled = ttsInstaller.isInstalledAll()
+                }
+            }
+        }
+    }
+
+    private fun addTtsSection(root: LinearLayout) {
+        root.addView(text("4 — النطق الصوتي المحلي", 19f, true))
+        root.addView(text("أصوات مستقلة للعربية الفصحى والفرنسية والإنجليزية. لا تدّعي هذه النسخة نطق اللهجة التونسية.", 14f))
+        ttsDownloadButton = button("تنزيل أصوات النطق الثلاثة", ::installTtsModels)
+        root.addView(ttsDownloadButton)
+        ttsStatus = text("لم يتم فحص أصوات النطق بعد.", 14f)
+        root.addView(ttsStatus)
+        ttsSpeakButton = button("استمع إلى الترجمة", ::speakTranslation).apply { isEnabled = false }
+        root.addView(ttsSpeakButton)
+    }
+
     private fun translateTypedText() {
         val input = translationInput.text.toString().trim()
         if (input.isEmpty()) {
@@ -158,7 +239,7 @@ class MainActivity : Activity() {
             return
         }
         val source = LANGUAGE_CODES[sourceSpinner.selectedItemPosition]
-        val target = LANGUAGE_CODES[targetSpinner.selectedItemPosition]
+        val target = listOf("ar", "en", "fr")[targetSpinner.selectedItemPosition]
         if (source == target) {
             translationOutput.text = input
             translationStatus.text = "لغة المصدر والهدف متطابقتان."
@@ -303,8 +384,8 @@ class MainActivity : Activity() {
             setSelection(0)
         }
         targetSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, LANGUAGE_NAMES)
-            setSelection(2)
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("العربية", "English", "Français"))
+            setSelection(1)
         }
         root.addView(text("من اللغة", 15f, true))
         root.addView(sourceSpinner, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -337,6 +418,7 @@ class MainActivity : Activity() {
         installer = ModelInstaller(this)
         translationInstaller = MozillaTranslationInstaller(this)
         translationManager = LocalTranslationManager(this, translationInstaller)
+        ttsInstaller = OfflineTtsInstaller(this)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -369,14 +451,16 @@ class MainActivity : Activity() {
         root.addView(button("ترجمة النص المتعرف عليه", ::translateRecognizedText))
 
         addTranslationSection(root)
+        addTtsSection(root)
 
         root.addView(text(
-            "مهم: التعرف على الكلام والترجمة النصية يعملان محلياً بعد تثبيت النماذج. النطق الصوتي المحلي لم يكتمل بعد، ولا يوجد تحويل سحابي احتياطي.",
+            "مهم: التعرف على الكلام والترجمة والنطق تعمل محلياً بعد تنزيل نماذجها. لا يوجد تحويل سحابي احتياطي.",
             13f
         ))
         setContentView(ScrollView(this).apply { addView(root) })
         refreshModelState()
         refreshTranslationState()
+        refreshTtsState()
     }
 
     override fun onRequestPermissionsResult(
@@ -397,6 +481,7 @@ class MainActivity : Activity() {
         try { recorder?.stop() } catch (_: Exception) { }
         recorder?.release()
         recorder = null
+        translationManager.close()
         worker.shutdown()
         super.onDestroy()
     }
