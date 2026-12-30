@@ -37,9 +37,14 @@ jobs:
             test "$actual_size" = "$expected_size"
             curl -fsSL --retry 3 --connect-timeout 20 --max-time 120 "$BASE/$directory/vocab.$suffix.spm.gz" -o "$TMP/vocab.gz"
             gzip -t "$TMP/vocab.gz"
+            gzip -dc "$TMP/vocab.gz" > "$TMP/vocab.bin"
             curl -fsSL --retry 3 --connect-timeout 20 --max-time 120 "$BASE/$directory/lex.50.50.$suffix.s2t.bin.gz" -o "$TMP/lex.gz"
             gzip -t "$TMP/lex.gz"
-            echo "PASS ${pair}: SHA256=${actual_sha}; bytes=${actual_size}; vocab and shortlist gzip CRC valid"
+            gzip -dc "$TMP/lex.gz" > "$TMP/lex.bin"
+            local vocab_size lex_size
+            vocab_size="$(stat -c '%s' "$TMP/vocab.bin")"
+            lex_size="$(stat -c '%s' "$TMP/lex.bin")"
+            echo "PASS ${pair}: SHA256=${actual_sha}; model=${actual_size} bytes; vocab=${vocab_size} bytes; shortlist=${lex_size} bytes"
           }
           verify_pair "ar-en" "models/ar-en/retrain_base-memory_X9fDxFreTOCslPKzb1CXTg/exported" "7b7af0282dc5f4d8805b9a298c2fa828967e3f09ca10f1942ebeea0b2cfc12fa" "31561787"
           verify_pair "en-ar" "models/en-ar/retrain_base-memory_G3CmhwG_TZext3cys-udHg/exported" "ae659d7045fc2e5d6ba50583586a5d94ee4358d92c019847e37b57a0e627faa8" "31561787"
