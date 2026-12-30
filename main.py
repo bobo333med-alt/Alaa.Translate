@@ -5,9 +5,13 @@ from typing import List, Optional
 import os
 import uvicorn
 from groq import Groq
+from local_engine.api import router as local_engine_router
 
 # إعداد التطبيق مع تعطيل إعادة التوجيه
 app = FastAPI(redirect_slashes=False)
+
+# Offline-first engine routes; independent of the existing Groq routes.
+app.include_router(local_engine_router)
 
 # إعدادات CORS للسماح بالاتصال من الواجهة
 app.add_middleware(
