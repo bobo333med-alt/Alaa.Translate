@@ -54,3 +54,26 @@ def test_missing_pair_is_explicit(monkeypatch):
     install_fake_argos(monkeypatch)
     with pytest.raises(translation.LocalTranslationUnavailable):
         translation.translate_text("hello", "fr", "en")
+
+
+def test_status_is_unavailable_when_no_models_are_installed(monkeypatch):
+    from local_engine import api
+
+    monkeypatch.setattr(api, "installed_languages", lambda: [])
+    status = api.local_engine_status()
+    assert status["available"] is False
+    assert status["installed_languages"] == []
+    assert "no language packages" in status["reason"].lower()
+
+
+def test_status_lists_installed_local_models(monkeypatch):
+    from local_engine import api
+
+    monkeypatch.setattr(
+        api,
+        "installed_languages",
+        lambda: [translation.LanguageInfo(code="en", name="English")],
+    )
+    status = api.local_engine_status()
+    assert status["available"] is True
+    assert status["installed_languages"] == [{"code": "en", "name": "English"}]
