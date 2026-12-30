@@ -21,11 +21,18 @@ class LocalTranslateRequest(BaseModel):
 def local_engine_status():
     try:
         languages = installed_languages()
+        available = bool(languages)
         return {
             "engine": "argos-translate",
             "mode": "offline",
-            "available": True,
-            "installed_languages": [language.model_dump() if hasattr(language, "model_dump") else language.__dict__ for language in languages],
+            "available": available,
+            "installed_languages": [
+                language.model_dump() if hasattr(language, "model_dump") else language.__dict__
+                for language in languages
+            ],
+            **({} if available else {
+                "reason": "Argos is installed, but no language packages are installed locally."
+            }),
         }
     except LocalTranslationUnavailable as exc:
         return {
