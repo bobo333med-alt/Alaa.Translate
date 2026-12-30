@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -41,6 +41,19 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null
           set -o pipefail
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      - name: Initialize required Bergamot native submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd android/third_party/translate-kit
+          git submodule update --init --recursive third_party/cld2
+          git submodule update --init third_party/translations
+          git -C third_party/translations submodule update --init --recursive \\
+            inference/3rd_party/ssplit-cpp \\
+            inference/marian-fork/src/3rd_party/sentencepiece \\
+            inference/marian-fork/src/3rd_party/intgemm \\
+            inference/marian-fork/src/3rd_party/ruy \\
+            inference/marian-fork/src/3rd_party/simd_utils
       - name: Apply pinned Bergamot engine patches
         run: android/third_party/translate-kit/scripts/apply-engine-patches.sh
       - name: Build Alaa.Translate APK
