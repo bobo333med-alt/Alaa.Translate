@@ -1,6 +1,7 @@
 package tn.alaa.translate
 
 import android.content.Context
+import android.os.StatFs
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import java.io.BufferedInputStream
@@ -41,6 +42,10 @@ class ModelInstaller(private val context: Context) {
     fun install(onProgress: (Long, Long) -> Unit): File {
         if (isInstalled()) return modelDirectory()
 
+        val availableBytes = StatFs(context.filesDir.path).availableBytes
+        if (availableBytes < 700L * 1024L * 1024L) {
+            error("يلزم توفير 700 MB على الأقل للتنزيل وفك الضغط بأمان")
+        }
         val modelsRoot = File(context.filesDir, "models")
         if (!modelsRoot.exists() && !modelsRoot.mkdirs()) {
             error("لا يمكن إنشاء مجلد النماذج")
