@@ -57,22 +57,27 @@ class MozillaTranslationInstaller(private val context: Context) {
     }
 
     private val root = File(context.filesDir, "models/bergamot")
+    private val verifiedPairs = mutableSetOf<String>()
 
     fun pairDirectory(pair: String): File = File(root, pair)
 
     fun isInstalledAll(): Boolean = PAIRS.all { isPairInstalled(it.pair) }
 
+    @Synchronized
     fun isPairInstalled(pair: String): Boolean {
+        if (pair in verifiedPairs) return true
         val spec = PAIRS.firstOrNull { it.pair == pair } ?: return false
         val dir = pairDirectory(pair)
         val suffix = pair.replace("-", "")
         val model = File(dir, "model.$suffix.intgemm.alphas.bin")
         val vocab = File(dir, "vocab.$suffix.spm")
         val shortlist = File(dir, "lex.50.50.$suffix.s2t.bin")
-        return model.isFile && model.length() == EXPECTED_MODEL_BYTES &&
+        val valid = model.isFile && model.length() == EXPECTED_MODEL_BYTES &&
             sha256(model) == spec.modelSha256 &&
             vocab.isFile && vocab.length() > 1_000L &&
             shortlist.isFile && shortlist.length() > 1_000L
+        if (valid) verifiedPairs.add(pair)
+        return valid
     }
 
     fun installAll(onProgress: (String, Long, Long) -> Unit): Int {
