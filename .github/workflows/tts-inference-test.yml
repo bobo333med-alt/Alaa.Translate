@@ -25,13 +25,13 @@ jobs:
           set -euo pipefail
           BASE="https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models"
           HF="https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx/resolve/main"
-          mkdir -p models/fr models/en models/ar
+          mkdir -p models/fr models/en models/ar models/espeak-ng-data
           curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$BASE/vits-piper-fr_FR-upmc-medium-int8.tar.bz2" -o /tmp/fr.tar.bz2
           echo "ec4930dd3778e19e6ea2bc0d16c5a50a82f428ba7ee43dceab1df7efbaf9f1d3  /tmp/fr.tar.bz2" | sha256sum -c -
           tar -xjf /tmp/fr.tar.bz2 -C /tmp
           cp "/tmp/vits-piper-fr_FR-upmc-medium-int8/fr_FR-upmc-medium.onnx" models/fr/
           cp "/tmp/vits-piper-fr_FR-upmc-medium-int8/tokens.txt" models/fr/
-          cp "/tmp/vits-piper-fr_FR-upmc-medium-int8/espeak-ng-data/"* -r models/espeak-ng-data/
+          cp -a "/tmp/vits-piper-fr_FR-upmc-medium-int8/espeak-ng-data/." models/espeak-ng-data/
           curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$BASE/vits-piper-en_US-libritts_r-medium-int8.tar.bz2" -o /tmp/en.tar.bz2
           echo "7e4552e239988f4896872822b56e99e0e9e00958164e3f6bdf5ee14391fbe829  /tmp/en.tar.bz2" | sha256sum -c -
           tar -xjf /tmp/en.tar.bz2 -C /tmp
