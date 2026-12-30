@@ -48,12 +48,7 @@ jobs:
           cd android/third_party/translate-kit
           git submodule update --init --recursive third_party/cld2
           git submodule update --init third_party/translations
-          git -C third_party/translations submodule update --init --recursive \\
-            inference/3rd_party/ssplit-cpp \\
-            inference/marian-fork/src/3rd_party/sentencepiece \\
-            inference/marian-fork/src/3rd_party/intgemm \\
-            inference/marian-fork/src/3rd_party/ruy \\
-            inference/marian-fork/src/3rd_party/simd_utils
+          git -C third_party/translations submodule update --init --recursive inference/3rd_party/ssplit-cpp inference/marian-fork/src/3rd_party/sentencepiece inference/marian-fork/src/3rd_party/intgemm inference/marian-fork/src/3rd_party/ruy inference/marian-fork/src/3rd_party/simd_utils
       - name: Apply pinned Bergamot engine patches
         run: android/third_party/translate-kit/scripts/apply-engine-patches.sh
       - name: Build Alaa.Translate APK
