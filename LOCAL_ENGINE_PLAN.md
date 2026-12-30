@@ -16,7 +16,7 @@ This work is isolated on `local-engine-lab`. The production `main` branch and Re
 - Unit tests: 8 passing.
 
 ### Android application
-- Native Kotlin app, package `tn.alaa.translate`, minimum Android API 28, ARM64 target.
+- Native Kotlin app, package `tn.alaa.translate`, version `0.6.0` / versionCode `6`, minimum Android API 28, ARM64 target.
 - sherpa-onnx v1.13.5 native runtime included in the APK; CI verifies the ARM64 libraries.
 - Microphone PCM16 capture and local Omnilingual ASR CTC v2 INT8 inference.
 - User-initiated ASR model download with SHA-256 verification and safe archive extraction.
@@ -28,17 +28,22 @@ This work is isolated on `local-engine-lab`. The production `main` branch and Re
   - English → French
 - Arabic ↔ French is handled through the English pivot.
 - Offline source-language detection for Arabic, English, and French.
+- Local TTS engine connected to translated output using sherpa-onnx `OfflineTts` and Android `AudioTrack`.
+- User-initiated TTS installer with pinned SHA-256 checks for Arabic Nabra-82M MSA, French Piper UPMC medium, and English Piper LibriTTS-R medium.
+- TTS inference configuration uses Kokoro for Arabic and VITS for French/English; voice model cards are retained beside installed files.
 - Recognized speech can be sent directly to the local translation path; typed text is also supported.
 - Translation inference is local after model installation. Model downloads require an internet connection once.
 - Translation model files total approximately 146.6 MB after decompression. Install the ASR model first; its installer requires 700 MB free during extraction, then the translation installer requires 250 MB free.
+- All three TTS voices plus shared eSpeak-NG data require approximately 145 MB after installation; the installer checks for 250 MB free to allow safe extraction.
 
 ## Verification completed
 - Python local-engine tests: 8 passed.
 - Mozilla translation model assets: all four model weights downloaded, decompressed, and matched their pinned SHA-256 values; vocabulary and shortlist archives passed integrity checks.
 - ASR model archive SHA-256 and extraction checks passed in CI.
 - An earlier Android APK build succeeded and verified the presence of both the sherpa-onnx and Bergamot native runtimes.
-- Android source-language detection and speech-to-translation integration compile in the current build pipeline; the latest license-inclusive APK verification is in progress.
-- TTS model assets have been downloaded and hashed in CI for research/selection; they are not yet installed or used by the app.
+- Offline TTS archives and Arabic model files were downloaded and SHA-256 verified in CI; model cards confirm French CC BY-SA 4.0, English CC BY 4.0, and Arabic Apache-2.0.
+- A dedicated CI workflow runs real CPU inference for all three TTS models using sherpa-onnx `1.13.5`; this validates the model/runtime pair independently of Android packaging.
+- Android CI is checking the TTS Kotlin engine, native TTS symbols, and bundled model attribution/license notices.
 
 ## Licensing
 - The sherpa-onnx v1.13.5 Android JNI binary contains eSpeak-NG phonemization code under GPL-3.0-only.
@@ -49,8 +54,8 @@ This work is isolated on `local-engine-lab`. The production `main` branch and Re
 - Full notices and upstream attributions are in `THIRD_PARTY_NOTICES.md` and the APK assets.
 
 ## Not yet implemented or verified
-- TTS model installation and playback in the Android app.
-- Complete ASR → MT → TTS speech interpreter pipeline.
+- Physical Android-device TTS model installation and playback have not yet been tested.
+- Complete ASR → MT → TTS speech interpreter pipeline has not yet passed a physical-device end-to-end test.
 - Tunisian dialect ASR and TTS quality; current Arabic support must not be advertised as proven Tunisian dialect support.
 - Physical-device testing of ASR speed, translation quality, TTS quality, RAM, storage, battery, and offline behavior.
 - Long-session stability, audio interruption handling, and low-latency streaming/VAD.
