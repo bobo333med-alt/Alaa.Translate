@@ -143,8 +143,8 @@ class MozillaTranslationInstaller(private val context: Context) {
     ) {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
-            connectTimeout = 20_000
-            readTimeout = 60_000
+            connectTimeout = 30_000
+            readTimeout = 120_000
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", "Alaa.Translate-Android")
         }
@@ -153,7 +153,7 @@ class MozillaTranslationInstaller(private val context: Context) {
         try {
             connection.connect()
             require(connection.responseCode == HttpURLConnection.HTTP_OK &&
-                connection.url.host == "storage.googleapis.com") {
+                connection.url.protocol == "https" && connection.url.host == "storage.googleapis.com") {
                 "مصدر نموذج الترجمة غير متاح أو غير موثوق"
             }
             val total = connection.contentLengthLong
