@@ -3,9 +3,9 @@
 ## Implemented on `local-engine-lab`
 
 - Android app includes sherpa-onnx runtime `v1.13.5`; CI verifies the ARM64 native libraries and Kotlin classes are inside the APK.
-- The app has a user-initiated installer for the official sherpa-onnx Omnilingual ASR 300M INT8 package.
+- The app has a user-initiated installer for the official sherpa-onnx Omnilingual ASR 300M CTC v2 INT8 package.
 - The archive is downloaded only after the user taps the download button. Its pinned SHA-256 is checked before extraction:
-  `cdcd0559c7c73efed54209a926e321afc914d046c5fdbf3665f00dc78180e5ed`.
+  `951b32409aade32bd525310bb39e9666773ba3fc611a39e817f620936d76c631`.
 - The installer extracts only `model.int8.onnx`, `tokens.txt`, and `LICENSE`; it rejects links/path traversal, checks file sizes, stages the installation, and activates it only when all required files are present.
 - The app checks for at least 700 MB free storage before downloading.
 - The app captures microphone audio as mono PCM16 at 16 kHz, with a 30-second cap, and passes it to the local sherpa `OfflineRecognizer` Omnilingual CTC API.
@@ -16,9 +16,9 @@
 ## ASR model selection and license
 
 Selected first candidate:
-- Model: `sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12`
-- Official archive: https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12.tar.bz2
-- Archive size: 292,571,207 bytes (about 279 MiB); the ONNX model is about 348 MiB after extraction.
+- Model: `sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-int8-2026-02-05`
+- Official archive: https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-int8-2026-02-05.tar.bz2
+- Archive size: 292,313,120 bytes (about 279 MiB); the ONNX model is about 348 MiB after extraction.
 - Model license file identifies Meta Platforms, Inc. and Apache License 2.0.
 - sherpa-onnx v1.13.5 Kotlin API contains `OfflineOmnilingualAsrCtcModelConfig` and `OfflineRecognizer` support for this model (model config type 44).
 - The upstream model documentation lists support for 1,600+ languages. This is not a guarantee of Tunisian dialect accuracy or adequate speed on every phone. Arabic and Tunisian Arabic need separate human-reviewed tests on the target device.
