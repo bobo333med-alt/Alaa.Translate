@@ -110,7 +110,7 @@ class MainActivity : Activity() {
                 translationStatus.text = if (installed) {
                     "✓ نماذج العربية والإنجليزية والفرنسية مثبتة. الترجمة تعمل محلياً."
                 } else {
-                    "نماذج الترجمة غير مكتملة. حمّلها مرة واحدة؛ حجمها الإجمالي أقل من 350 MB تقريباً."
+                    "نماذج الترجمة غير مكتملة. حمّلها مرة واحدة؛ حجمها بعد التثبيت نحو 147 MB. ثبّت نموذج الصوت أولاً، ثم نماذج الترجمة."
                 }
                 translationDownloadButton.isEnabled = !installed
                 translateButton.isEnabled = installed
