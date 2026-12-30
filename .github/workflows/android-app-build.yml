@@ -64,14 +64,18 @@ jobs:
             echo "ERROR: Bergamot translation runtime missing from APK"
             exit 1
           fi
-          if ! unzip -p "$APK" classes.dex | strings | grep -q "com/k2fsa/sherpa/onnx"; then
-            echo "ERROR: sherpa-onnx Kotlin classes not found in APK"
+          # Android may place application/dependency classes in classes2.dex or later.
+          DEX_DIR="$(mktemp -d)"
+          unzip -j "$APK" 'classes*.dex' -d "$DEX_DIR" >/dev/null
+          if ! cat "$DEX_DIR"/classes*.dex | strings | grep -q "com/k2fsa/sherpa/onnx"; then
+            echo "ERROR: sherpa-onnx Kotlin classes not found in any APK DEX file"
             exit 1
           fi
-          if ! unzip -p "$APK" classes.dex | strings | grep -q "OfflineTtsEngine"; then
-            echo "ERROR: Alaa.Translate offline TTS engine class not found in APK"
+          if ! cat "$DEX_DIR"/classes*.dex | strings | grep -q "OfflineTtsEngine"; then
+            echo "ERROR: Alaa.Translate offline TTS engine class not found in any APK DEX file"
             exit 1
           fi
+          rm -rf "$DEX_DIR"
           if ! unzip -p "$APK" lib/arm64-v8a/libsherpa-onnx-jni.so | strings | grep -qi "OfflineTts"; then
             echo "ERROR: sherpa-onnx native TTS symbols not found in APK"
             exit 1
