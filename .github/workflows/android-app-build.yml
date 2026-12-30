@@ -68,6 +68,14 @@ jobs:
             echo "ERROR: sherpa-onnx Kotlin classes not found in APK"
             exit 1
           fi
+          if ! unzip -p "$APK" classes.dex | strings | grep -q "OfflineTtsEngine"; then
+            echo "ERROR: Alaa.Translate offline TTS engine class not found in APK"
+            exit 1
+          fi
+          if ! unzip -p "$APK" lib/arm64-v8a/libsherpa-onnx-jni.so | strings | grep -qi "OfflineTts"; then
+            echo "ERROR: sherpa-onnx native TTS symbols not found in APK"
+            exit 1
+          fi
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           "$AAPT" dump permissions "$APK" | grep -q "android.permission.INTERNET"
           "$AAPT" dump permissions "$APK" | grep -q "android.permission.RECORD_AUDIO"
@@ -79,13 +87,14 @@ jobs:
             "assets/licenses/translate-kit-NOTICE.txt" \
             "assets/licenses/translate-kit-THIRD_PARTY_LICENSES.md" \
             "assets/licenses/mozilla-translations-MPL-2.0.txt" \
-            "assets/licenses/sherpa-onnx-APACHE-2.0.txt"; do
+            "assets/licenses/sherpa-onnx-APACHE-2.0.txt" \\
+            "assets/licenses/TTS_MODEL_ATTRIBUTION.md"; do
             if ! unzip -l "$APK" | grep -q "$LICENSE"; then
               echo "ERROR: missing bundled license notice $LICENSE"
               exit 1
             fi
           done
-          echo "PASS: Sherpa ASR and Bergamot MT native runtimes are packaged."
+          echo "PASS: Sherpa ASR, TTS and Bergamot MT runtimes are packaged."
           echo "PASS: third-party license notices are bundled in the APK."
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
