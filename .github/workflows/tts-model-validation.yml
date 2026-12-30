@@ -12,41 +12,45 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - name: Inspect permissively licensed French Piper candidates
+      - name: Validate French UPMC VITS voice and eSpeak data
         shell: bash
         run: |
           set -euo pipefail
           BASE="https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models"
           TMP="$(mktemp -d)"
           trap 'rm -rf "$TMP"' EXIT
-          for name in \
-            vits-piper-fr_FR-tom-medium-int8.tar.bz2 \
-            vits-piper-fr_FR-gilles-low-int8.tar.bz2 \
-            vits-piper-fr_FR-tjiho-model3-int8.tar.bz2 \
-            vits-piper-fr_FR-miro-high-int8.tar.bz2; do
-            folder="${name%.tar.bz2}"
-            echo "Downloading $name"
-            curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$BASE/$name" -o "$TMP/$name"
-            echo "SHA256 $(sha256sum "$TMP/$name" | awk '{print $1}')"
-            echo "BYTES $(stat -c '%s' "$TMP/$name")"
-            tar -tjf "$TMP/$name" | awk '/onnx|MODEL_CARD|LICENSE|COPYING|tokens.txt/'
-            echo "MODEL CARD $folder"
-            tar -xOf "$TMP/$name" "$folder/MODEL_CARD" | sed -n '1,100p'
-          done
-      - name: Validate English LibriTTS-R and Arabic Nabra TTS assets
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$BASE/espeak-ng-data.tar.bz2" -o "$TMP/espeak.tar.bz2"
+          echo "ESPEAK_ARCHIVE_SHA256 $(sha256sum "$TMP/espeak.tar.bz2" | awk '{print $1}')"
+          echo "ESPEAK_ARCHIVE_BYTES $(stat -c '%s' "$TMP/espeak.tar.bz2")"
+          tar -tjf "$TMP/espeak.tar.bz2" | sed -n '1,12p'
+          mkdir "$TMP/espeak"
+          tar -xjf "$TMP/espeak.tar.bz2" -C "$TMP/espeak"
+          du -sb "$TMP/espeak"/*
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$BASE/vits-piper-fr_FR-upmc-medium-int8.tar.bz2" -o "$TMP/fr.tar.bz2"
+          echo "FRENCH_ARCHIVE_SHA256 $(sha256sum "$TMP/fr.tar.bz2" | awk '{print $1}')"
+          mkdir "$TMP/fr"
+          tar -xjf "$TMP/fr.tar.bz2" -C "$TMP/fr"
+          find "$TMP/fr" -type f -printf '%P %s bytes\n'
+          sed -n '1,100p' "$TMP/fr/vits-piper-fr_FR-upmc-medium-int8/MODEL_CARD"
+          echo "FRENCH_EXTRACTED_BYTES $(du -sb "$TMP/fr" | awk '{print $1}')"
+      - name: Validate English LibriTTS-R and Arabic Nabra Kokoro voices
         shell: bash
         run: |
           set -euo pipefail
           BASE="https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models"
           TMP="$(mktemp -d)"
           trap 'rm -rf "$TMP"' EXIT
-          curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$BASE/espeak-ng-data.tar.bz2" -o "$TMP/espeak-ng-data.tar.bz2"
-          echo "ESPEAK SHA256 $(sha256sum "$TMP/espeak-ng-data.tar.bz2" | awk '{print $1}')"
           curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$BASE/vits-piper-en_US-libritts_r-medium-int8.tar.bz2" -o "$TMP/en.tar.bz2"
-          echo "LIBRITTS SHA256 $(sha256sum "$TMP/en.tar.bz2" | awk '{print $1}')"
-          tar -xOf "$TMP/en.tar.bz2" "vits-piper-en_US-libritts_r-medium-int8/MODEL_CARD" | sed -n '1,100p'
+          echo "ENGLISH_ARCHIVE_SHA256 $(sha256sum "$TMP/en.tar.bz2" | awk '{print $1}')"
+          mkdir "$TMP/en"
+          tar -xjf "$TMP/en.tar.bz2" -C "$TMP/en"
+          find "$TMP/en" -type f -printf '%P %s bytes\n'
+          sed -n '1,100p' "$TMP/en/vits-piper-en_US-libritts_r-medium-int8/MODEL_CARD"
+          echo "ENGLISH_EXTRACTED_BYTES $(du -sb "$TMP/en" | awk '{print $1}')"
           H="https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx/resolve/main"
+          mkdir "$TMP/ar"
           for name in model.int8.onnx tokens.txt voices.bin; do
-            curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$H/$name?download=true" -o "$TMP/$name"
-            echo "NABRA $name SHA256 $(sha256sum "$TMP/$name" | awk '{print $1}') BYTES $(stat -c '%s' "$TMP/$name")"
+            curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$H/$name?download=true" -o "$TMP/ar/$name"
+            echo "ARABIC $name SHA256 $(sha256sum "$TMP/ar/$name" | awk '{print $1}') BYTES $(stat -c '%s' "$TMP/ar/$name")"
           done
+          echo "ARABIC_EXTRACTED_BYTES $(du -sb "$TMP/ar" | awk '{print $1}')"
