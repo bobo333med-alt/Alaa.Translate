@@ -7,7 +7,7 @@ This file records the components selected for the experimental Android build. It
 - **eSpeak-NG** — GNU General Public License v3.0 only. The pinned sherpa-onnx Android JNI binary contains eSpeak-NG phonemization code. Source: https://github.com/csukuangfj/espeak-ng/tree/ed530aa113046142eb5115cf2fc9157854d0ffe1
 - Because this GPL-3.0-only component is linked into the Android runtime, the Android application source is licensed under GPL-3.0-only (`android/LICENSE`). Commercial distribution is permitted, but recipients must receive the corresponding source under GPL-3.0. A closed-source distribution would require replacing/rebuilding this component.
 
-- **sherpa-onnx** — Apache License 2.0. Source: https://github.com/k2-fsa/sherpa-onnx
+- **sherpa-onnx** — Apache License 2.0, pinned Android AAR `v1.13.5`. Source: https://github.com/k2-fsa/sherpa-onnx/tree/v1.13.5
 - **Omnilingual ASR CTC v2 300M int8 ONNX model** — Meta Platforms, Inc. and affiliates; Apache License 2.0. The ONNX export/quantization is distributed by the sherpa-onnx project. The downloaded archive includes its own `LICENSE` file.
 - Pinned archive: `sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-int8-2026-02-05.tar.bz2`
 - SHA-256: `951b32409aade32bd525310bb39e9666773ba3fc611a39e817f620936d76c631`
