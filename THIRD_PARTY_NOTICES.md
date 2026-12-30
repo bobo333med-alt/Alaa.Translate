@@ -4,6 +4,9 @@ This file records the components selected for the experimental Android build. It
 
 ## Android speech recognition
 
+- **eSpeak-NG** — GNU General Public License v3.0 only. The pinned sherpa-onnx Android JNI binary contains eSpeak-NG phonemization code. Source: https://github.com/csukuangfj/espeak-ng/tree/ed530aa113046142eb5115cf2fc9157854d0ffe1
+- Because this GPL-3.0-only component is linked into the Android runtime, the Android application source is licensed under GPL-3.0-only (`android/LICENSE`). Commercial distribution is permitted, but recipients must receive the corresponding source under GPL-3.0. A closed-source distribution would require replacing/rebuilding this component.
+
 - **sherpa-onnx** — Apache License 2.0. Source: https://github.com/k2-fsa/sherpa-onnx
 - **Omnilingual ASR CTC v2 300M int8 ONNX model** — Meta Platforms, Inc. and affiliates; Apache License 2.0. The ONNX export/quantization is distributed by the sherpa-onnx project. The downloaded archive includes its own `LICENSE` file.
 - Pinned archive: `sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-int8-2026-02-05.tar.bz2`
@@ -22,6 +25,11 @@ This file records the components selected for the experimental Android build. It
 - **Mozilla Firefox translation model weights** used for Arabic↔English and French↔English are distributed under MPL-2.0 by Mozilla. Model files are downloaded separately after the user's explicit action; they are not bundled in the APK.
 - Official model registry: https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/db/models.json
 - Mozilla model documentation: https://github.com/mozilla/translations
+
+## Offline speech synthesis candidates (not yet integrated)
+
+- **Nabra-82M Arabic MSA TTS** — Apache License 2.0; sherpa-onnx Kokoro-compatible package. Source: https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx
+- **Piper French `fr_FR-siwis-medium` and English `en_US-lessac-medium` voices** — retain the license and attribution in each bundled `MODEL_CARD`; assets are validated separately before integration.
 
 ## Distribution notes
 
