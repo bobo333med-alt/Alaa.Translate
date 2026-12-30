@@ -35,15 +35,15 @@ class MozillaTranslationInstaller(private val context: Context) {
         private val PAIRS = listOf(
             PairSpec(
                 "ar-en",
-                "models/ar-en/experiments-ar-v2.2-split-vocab-aug-nocase_FWFsHyk-SD-j-i9Z-rLj-w/exported",
-                42_992_955L,
-                "f3888b9db780da4d681aaf987adfcd6ea54f82dd14ed2594b2b7ac7d253b6290"
+                "models/ar-en/retrain_base-memory_X9fDxFreTOCslPKzb1CXTg/exported",
+                31_561_787L,
+                "7b7af0282dc5f4d8805b9a298c2fa828967e3f09ca10f1942ebeea0b2cfc12fa"
             ),
             PairSpec(
                 "en-ar",
-                "models/en-ar/experiments-ar-v2.1-student_C4jFEo1gRkWiAvM13-4hcw/exported",
-                42_992_955L,
-                "988c78be70a37ae8a63eb8e8ecbef5fc6854522a6f3275a08e2c693e261f8518"
+                "models/en-ar/retrain_base-memory_G3CmhwG_TZext3cys-udHg/exported",
+                31_561_787L,
+                "ae659d7045fc2e5d6ba50583586a5d94ee4358d92c019847e37b57a0e627faa8"
             ),
             PairSpec(
                 "fr-en",
