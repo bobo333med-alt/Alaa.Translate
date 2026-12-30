@@ -2,9 +2,6 @@ name: Android offline reference build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - local-engine-lab
 
 permissions:
   contents: read
