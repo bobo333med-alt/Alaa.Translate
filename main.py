@@ -4,7 +4,6 @@ from pydantic import BaseModel
 from typing import List, Optional
 import os
 import uvicorn
-from groq import Groq
 from local_engine.api import router as local_engine_router
 
 # إعداد التطبيق مع تعطيل إعادة التوجيه
@@ -22,9 +21,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# إعداد Groq (يقرأ المفتاح من إعدادات Render)
-GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
-client = Groq(api_key=GROQ_API_KEY)
+# Groq remains an optional legacy fallback. Local-engine routes do not use it.
+_groq_client = None
+
+def get_groq_client():
+    global _groq_client
+    api_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if not api_key:
+        return None
+    if _groq_client is None:
+        from groq import Groq
+        _groq_client = Groq(api_key=api_key)
+    return _groq_client
 
 class ChatRequest(BaseModel):
     messages: List[dict]
@@ -35,6 +43,10 @@ class ChatRequest(BaseModel):
 @app.post("/chat")
 async def chat_endpoint(request: ChatRequest):
     try:
+        client = get_groq_client()
+        if client is None:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=503, detail="Groq is not configured. Use the local engine endpoints.")
         # تم تحديث النموذج إلى النسخة الجديدة
         completion = client.chat.completions.create(
             model="llama3-8b-8192",
@@ -56,6 +68,10 @@ async def transcribe_endpoint(
     duration_ms: str = Form("0")
 ):
     try:
+        client = get_groq_client()
+        if client is None:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=503, detail="Groq is not configured. The local speech engine is not available yet.")
         file_location = f"temp_{file.filename}"
         with open(file_location, "wb") as buffer:
             buffer.write(await file.read())
