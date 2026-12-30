@@ -8,11 +8,9 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Bundle
 import android.view.Gravity
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Spinner
 import android.widget.TextView
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
@@ -209,16 +207,8 @@ class MainActivity : Activity() {
         root.addView(text("مترجمك المحلي", 21f, true))
         root.addView(text("مختبر الترجمة دون إنترنت — نسخة تجريبية", 13f))
 
-        val languages = listOf("العربية" to "ar", "Français" to "fr", "English" to "en")
-        fun languagePicker(): Spinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                languages.map { it.first }
-            )
-        }
-        root.addView(text("لغة الكلام"))
-        root.addView(languagePicker())
+        root.addView(text("التعرف متعدد اللغات", 17f, true))
+        root.addView(text("النموذج يتعرف تلقائياً على اللغة من الصوت. يشمل العربية الفصحى ولهجات منها التونسية، لكن دقة اللهجة التونسية ستُقاس بالتجربة الفعلية.", 14f))
 
         root.addView(text("1 — نموذج التعرف على الكلام", 19f, true))
         root.addView(text("نموذج متعدد اللغات مفتوح المصدر، حجمه بعد فك الضغط نحو 350 MB. يحتاج تنزيله مرة واحدة، ثم يعمل محلياً."))
