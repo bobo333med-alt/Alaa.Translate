@@ -64,3 +64,18 @@ pip install -r requirements-local.txt
 Install an Argos language pair only on the machine that will host the Python
 adapter, using `tools/install_argos_pair.py`. No package is downloaded by an API
 request.
+
+
+## Android reference build (added)
+- A GitHub Actions workflow now checks out the upstream RTranslator `v3.00`
+  offline Android source (including submodules) and attempts a debug APK build.
+- If the build succeeds, it uploads a 14-day GitHub Actions artifact named
+  `rtranslator-v3-reference-debug-apk`.
+- This artifact is an upstream reference application, **not** an Alaa.Translate
+  branded or integrated app. It is intended only to validate the Android toolchain
+  and provide an immediately testable offline reference.
+- The workflow targets the upstream project's own Gradle/Android configuration;
+  no upstream application code is copied into or represented as Alaa.Translate.
+- The Alaa.Translate native Android implementation remains incomplete until its
+  own package identity, interface, model/runtime integration, and end-to-end
+  offline acceptance tests are implemented.
