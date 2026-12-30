@@ -76,7 +76,20 @@ jobs:
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           "$AAPT" dump permissions "$APK" | grep -q "android.permission.INTERNET"
           "$AAPT" dump permissions "$APK" | grep -q "android.permission.RECORD_AUDIO"
+          for LICENSE in \
+            "assets/licenses/THIRD_PARTY_NOTICES.md" \
+            "assets/licenses/translate-kit-APACHE-2.0.txt" \
+            "assets/licenses/translate-kit-NOTICE.txt" \
+            "assets/licenses/translate-kit-THIRD_PARTY_LICENSES.md" \
+            "assets/licenses/mozilla-translations-MPL-2.0.txt" \
+            "assets/licenses/sherpa-onnx-APACHE-2.0.txt"; do
+            if ! unzip -l "$APK" | grep -q "$LICENSE"; then
+              echo "ERROR: missing bundled license notice $LICENSE"
+              exit 1
+            fi
+          done
           echo "PASS: Sherpa ASR and Bergamot MT native runtimes are packaged."
+          echo "PASS: third-party license notices are bundled in the APK."
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:
