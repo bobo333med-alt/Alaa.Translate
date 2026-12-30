@@ -1,8 +1,9 @@
-from fastapi import FastAPI, UploadFile, File, Form
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional
 import os
+import tempfile
 import uvicorn
 from local_engine.api import router as local_engine_router
 
@@ -45,7 +46,6 @@ async def chat_endpoint(request: ChatRequest):
     try:
         client = get_groq_client()
         if client is None:
-            from fastapi import HTTPException
             raise HTTPException(status_code=503, detail="Groq is not configured. Use the local engine endpoints.")
         # تم تحديث النموذج إلى النسخة الجديدة
         completion = client.chat.completions.create(
@@ -56,6 +56,8 @@ async def chat_endpoint(request: ChatRequest):
         )
         reply = completion.choices[0].message.content
         return {"reply": reply}
+    except HTTPException:
+        raise
     except Exception as e:
         return {"reply": f"Error from Groq: {str(e)}"}
 
@@ -70,11 +72,14 @@ async def transcribe_endpoint(
     try:
         client = get_groq_client()
         if client is None:
-            from fastapi import HTTPException
             raise HTTPException(status_code=503, detail="Groq is not configured. The local speech engine is not available yet.")
-        file_location = f"temp_{file.filename}"
-        with open(file_location, "wb") as buffer:
-            buffer.write(await file.read())
+        audio_bytes = await file.read(20 * 1024 * 1024 + 1)
+        if not audio_bytes or len(audio_bytes) > 20 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Audio file is empty or exceeds the 20 MB limit.")
+        suffix = ".mp4" if (file.filename or "").lower().endswith((".mp4", ".m4a")) else ".webm"
+        with tempfile.NamedTemporaryFile(prefix="alaa_audio_", suffix=suffix, delete=False) as tmp:
+            file_location = tmp.name
+            tmp.write(audio_bytes)
         
         with open(file_location, "rb") as audio_file:
             transcription = client.audio.transcriptions.create(
@@ -101,8 +106,13 @@ async def transcribe_endpoint(
             "original": original_text,
             "translated": translated_text
         }
+    except HTTPException:
+        raise
     except Exception as e:
         return {"original": "", "translated": f"Error: {str(e)}"}
+    finally:
+        if "file_location" in locals() and os.path.exists(file_location):
+            os.remove(file_location)
 
 # مسار التأكد من عمل الخادم
 @app.get("/health")
