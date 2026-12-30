@@ -18,24 +18,17 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: "1.88.0"
-          targets: aarch64-linux-android
-      - name: Install native build tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake ninja-build
-          cargo install cargo-ndk --locked
-      - name: Configure Android SDK and NDK
+      - name: Configure Android SDK
         shell: bash
         run: |
           set -euo pipefail
@@ -47,27 +40,9 @@ jobs:
           set +o pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null
           set -o pipefail
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;28.0.13004108" "cmake;3.22.1"
-          echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/28.0.13004108" >> "$GITHUB_ENV"
-      - name: Prepare pinned slimt native source
-        shell: bash
-        run: |
-          set -euo pipefail
-          git clone https://github.com/DavidVentura/slimt-sys.git android/translation-engine/vendor/slimt-sys
-          git -C android/translation-engine/vendor/slimt-sys checkout 06e2c0006e71f66df99ba6409ad3f3e2bbcdcbfe
-          git -C android/translation-engine/vendor/slimt-sys submodule update --init --recursive
-      - name: Build native offline translation engine for ARM64
-        shell: bash
-        env:
-          CMAKE_TOOLCHAIN_FILE: ${{ env.ANDROID_NDK_ROOT }}/build/cmake/android.toolchain.cmake
-          ANDROID_ABI: arm64-v8a
-          ANDROID_PLATFORM: android-28
-          CMAKE_GENERATOR: Ninja
-        run: |
-          set -euo pipefail
-          cargo ndk -t arm64-v8a -p 28 -o android/app/src/main/jniLibs build --release --manifest-path android/translation-engine/Cargo.toml
-          test -s android/app/src/main/jniLibs/arm64-v8a/libalaa_mt_runtime.so
-          sha256sum android/app/src/main/jniLibs/arm64-v8a/libalaa_mt_runtime.so
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      - name: Apply pinned Bergamot engine patches
+        run: android/third_party/translate-kit/scripts/apply-engine-patches.sh
       - name: Build Alaa.Translate APK
         working-directory: android
         run: gradle --no-daemon assembleDebug
@@ -78,25 +53,22 @@ jobs:
           test -s "$APK"
           echo "APK contents:"
           unzip -l "$APK" | grep -E "classes[0-9]*\\.dex|lib/[^/]+/.*\\.so" || true
-          for LIB in "lib/arm64-v8a/libalaa_mt_runtime.so" "lib/arm64-v8a/libsherpa-onnx-jni.so"; do
-            if ! unzip -l "$APK" | grep -q "$LIB"; then
-              echo "ERROR: missing native library $LIB"
-              exit 1
-            fi
-          done
-          if ! unzip -p "$APK" classes.dex | strings | grep -q "com/k2fsa/sherpa/onnx"; then
-            echo "ERROR: sherpa-onnx Kotlin classes not found in APK"
+          if ! unzip -l "$APK" | grep -q "lib/arm64-v8a/.*\\.so"; then
+            echo "ERROR: no arm64 native runtime library found in APK"
             exit 1
           fi
-          if ! unzip -p "$APK" classes.dex | strings | grep -q "OfflineTranslationEngine"; then
-            echo "ERROR: offline translation JNI bridge not found in APK"
+          if ! unzip -l "$APK" | grep -q "lib/arm64-v8a/libtranslate-kit.so"; then
+            echo "ERROR: Bergamot translation runtime missing from APK"
+            exit 1
+          fi
+          if ! unzip -p "$APK" classes.dex | strings | grep -q "com/k2fsa/sherpa/onnx"; then
+            echo "ERROR: sherpa-onnx Kotlin classes not found in APK"
             exit 1
           fi
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           "$AAPT" dump permissions "$APK" | grep -q "android.permission.INTERNET"
           "$AAPT" dump permissions "$APK" | grep -q "android.permission.RECORD_AUDIO"
-          echo "PASS: ASR runtime and native offline translation runtime are packaged."
-          echo "PASS: Internet permission is used for explicit model downloads only; inference code has no network client."
+          echo "PASS: Sherpa ASR and Bergamot MT native runtimes are packaged."
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:
