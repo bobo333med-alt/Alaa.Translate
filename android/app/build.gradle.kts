@@ -34,6 +34,9 @@ android.sourceSets.getByName("main").assets.srcDir(generatedLicenseAssets)
 
 val copyThirdPartyNotices by tasks.registering(Copy::class) {
     val repoRoot = rootProject.projectDir.parentFile
+    from(rootProject.projectDir.resolve("LICENSE")) {
+        rename { "Alaa.Translate-GPL-3.0.txt" }
+    }
     from(repoRoot.resolve("THIRD_PARTY_NOTICES.md")) {
         rename { "THIRD_PARTY_NOTICES.md" }
     }
