@@ -29,9 +29,13 @@ jobs:
             if [[ "$name" == *"upmc"* ]]; then
               echo "FRENCH MODEL CARD"
               tar -xOf "$TMP/$name" "vits-piper-fr_FR-upmc-medium-int8/MODEL_CARD" | sed -n '1,100p'
+              echo "FRENCH PIPER CONFIG"
+              tar -xOf "$TMP/$name" "vits-piper-fr_FR-upmc-medium-int8/fr_FR-upmc-medium.onnx.json" | sed -n '1,100p'
             elif [[ "$name" == *"libritts_r"* ]]; then
               echo "ENGLISH MODEL CARD"
               tar -xOf "$TMP/$name" "vits-piper-en_US-libritts_r-medium-int8/MODEL_CARD" | sed -n '1,100p'
+              echo "ENGLISH PIPER CONFIG"
+              tar -xOf "$TMP/$name" "vits-piper-en_US-libritts_r-medium-int8/en_US-libritts_r-medium.onnx.json" | sed -n '1,100p'
             fi
           done
       - name: Download and inspect Nabra Arabic TTS model
