@@ -5,6 +5,13 @@ plugins {
 android {
     namespace = "tn.alaa.translate"
     compileSdk = 35
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
     defaultConfig {
         applicationId = "tn.alaa.translate"
         minSdk = 28
