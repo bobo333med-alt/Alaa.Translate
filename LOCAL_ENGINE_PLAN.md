@@ -32,11 +32,18 @@ translation engine. This branch is isolated from the deployed `main` branch.
   and model-card review. An open-source runtime does not automatically make all
   model weights open or commercially reusable.
 
+## Android implementation status
+- Native Kotlin Android application and CI-built debug APK are present on this branch.
+- sherpa-onnx v1.13.5 ARM64 native runtime is packaged and verified in the APK.
+- A user-initiated, SHA-256-pinned installer for Omnilingual ASR CTC v2 INT8 is implemented.
+- Microphone PCM16 capture and local OfflineRecognizer inference are wired in the app.
+- These Android ASR components compile and package in CI, but have not yet been tested on a physical phone.
+
 ## Not yet implemented
-- Native Android application and installable APK.
-- On-device ASR, machine translation, and TTS wired into one end-to-end pipeline.
-- Model download/installation manager and verified model bundles.
-- Device performance, battery, memory, offline, and language-quality tests.
+- On-device machine translation wired into the Android app.
+- On-device TTS voice installation and synthesis.
+- A continuous low-latency ASR → MT → TTS interpreter pipeline.
+- Device performance, battery, memory, offline, and language-quality acceptance tests.
 
 ## Architecture target
 1. Android audio capture and voice activity detection.
