@@ -41,7 +41,7 @@ val copyThirdPartyNotices by tasks.registering(Copy::class) {
         rename { "THIRD_PARTY_NOTICES.md" }
     }
     from(repoRoot.resolve("TTS_MODEL_ATTRIBUTION.md")) {
-        rename { "THIRD_PARTY_NOTICES.md" }
+        rename { "TTS_MODEL_ATTRIBUTION.md" }
     }
     from(rootProject.projectDir.resolve("third_party/translate-kit/LICENSE")) {
         rename { "translate-kit-APACHE-2.0.txt" }
