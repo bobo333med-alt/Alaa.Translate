@@ -25,7 +25,7 @@ jobs:
             echo "SHA256 $(sha256sum "$TMP/$name" | awk '{print $1}')"
             echo "BYTES $(stat -c '%s' "$TMP/$name")"
             echo "CONTENTS"
-            tar -tjf "$TMP/$name" | head -40 || true
+            tar -tjf "$TMP/$name" | sed -n '1,40p'
           done
       - name: Download and inspect Nabra Arabic TTS model
         shell: bash
@@ -34,7 +34,7 @@ jobs:
           BASE="https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx/resolve/main"
           TMP="$(mktemp -d)"
           trap 'rm -rf "$TMP"' EXIT
-          for name in model.int8.onnx tokens.txt voices.bin LICENSE; do
+          for name in model.int8.onnx tokens.txt voices.bin; do
             echo "Downloading $name"
             curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 "$BASE/$name?download=true" -o "$TMP/$name"
             echo "SHA256 $(sha256sum "$TMP/$name" | awk '{print $1}')"
