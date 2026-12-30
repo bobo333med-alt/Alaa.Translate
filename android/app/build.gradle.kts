@@ -16,8 +16,8 @@ android {
         applicationId = "tn.alaa.translate"
         minSdk = 28
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.6.0"
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
@@ -38,6 +38,9 @@ val copyThirdPartyNotices by tasks.registering(Copy::class) {
         rename { "Alaa.Translate-GPL-3.0.txt" }
     }
     from(repoRoot.resolve("THIRD_PARTY_NOTICES.md")) {
+        rename { "THIRD_PARTY_NOTICES.md" }
+    }
+    from(repoRoot.resolve("TTS_MODEL_ATTRIBUTION.md")) {
         rename { "THIRD_PARTY_NOTICES.md" }
     }
     from(rootProject.projectDir.resolve("third_party/translate-kit/LICENSE")) {
